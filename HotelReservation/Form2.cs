@@ -11,6 +11,7 @@ namespace HotelReservation
     {
         private Label lblDashboard;
         private Label lblViewLocation;
+        private Button btnVoiceAssist;
 
         // Filter Controls
         private ComboBox cmbRoomCategory;
@@ -104,6 +105,7 @@ namespace HotelReservation
             SetupCustomFilterPanel();
             ApplyCustomCurvature();
             WireUpNavigation();
+            SetupVoiceAssistance();
 
             this.Load += (s, e) => ArrangeFilteredCards();
             this.Resize += (s, e) => ArrangeFilteredCards();
@@ -139,6 +141,54 @@ namespace HotelReservation
             lblViewLocation.Click += (s, e) => OpenLocationMap();
 
             groupBox2.Controls.Add(lblViewLocation);
+
+            btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
+            groupBox2.Controls.Add(btnVoiceAssist);
+        }
+
+        private void SetupVoiceAssistance()
+        {
+            VoiceAssistant.AttachSpeech(cmbRoomCategory, "Room Category Filter", () => $"Room Category filter. Currently selected: {cmbRoomCategory.SelectedItem}.");
+            VoiceAssistant.AttachSpeech(cmbBedCount, "Bed Count Filter", () => $"Number of Beds filter. Currently selected: {cmbBedCount.SelectedItem}.");
+            VoiceAssistant.AttachSpeech(btnFilterRooms, "Find Best Option", "Find Best Option. Filter rooms by category and bed count.");
+            VoiceAssistant.AttachSpeech(btnResetFilter, "Show All Rooms", "Show All. Reset filters and show all 20 rooms.");
+            VoiceAssistant.AttachSpeech(button3, "Book Now", "Book Now. Open reservation for a Deluxe Room.");
+            VoiceAssistant.AttachSpeech(label5, "Home", "Return to Home page.");
+            VoiceAssistant.AttachSpeech(label7, "Rooms and Suites", "Rooms and Suites page.");
+            VoiceAssistant.AttachSpeech(label6, "Services", "Services and Reservation page.");
+            VoiceAssistant.AttachSpeech(lblViewLocation, "View Location", "View Location. Open the map and directions to DB Hotel.");
+            VoiceAssistant.AttachSpeech(lblDashboard, "Dashboard", "Admin Dashboard.");
+
+            foreach (var card in _cards)
+            {
+                if (card.BookButton != null)
+                {
+                    var currentCard = card;
+                    VoiceAssistant.AttachSpeech(
+                        currentCard.BookButton,
+                        $"Book {currentCard.Title}",
+                        $"Book {currentCard.Title}, {currentCard.Price:N0} Birr per night. Click to reserve this room.");
+                }
+            }
+
+            var commands = new Dictionary<string, Action>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "go home", () => Home_Click(this, EventArgs.Empty) },
+                { "book now", () => OpenReservation("Deluxe Room", 4200m) },
+                { "view location", OpenLocationMap },
+                { "show all rooms", () =>
+                    {
+                        cmbRoomCategory.SelectedIndex = 0;
+                        cmbBedCount.SelectedIndex = 0;
+                        ExecuteFilter();
+                    }
+                }
+            };
+
+            VoiceAssistant.RegisterPage(
+                this,
+                () => $"Rooms and Suites page. {lblMatchNotice.Text} Use Tab to browse rooms or filter by category and beds. Press F1 to repeat.",
+                commands);
         }
 
         private void BuildFull20RoomCatalog()
@@ -315,6 +365,7 @@ namespace HotelReservation
             }
 
             ArrangeFilteredCards();
+            VoiceAssistant.Speak(lblMatchNotice.Text);
         }
 
         private void ArrangeFilteredCards()
@@ -362,6 +413,12 @@ namespace HotelReservation
             label6.Left = lblViewLocation.Left - label6.Width - 25;
             label7.Left = label6.Left - label7.Width - 25;
             label5.Left = label7.Left - label5.Width - 25;
+
+            if (btnVoiceAssist != null)
+            {
+                btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
+                btnVoiceAssist.Top = label5.Top - 6;
+            }
 
             // 3. Center titles and availability panel
             label2.Left = (clientWidth - label2.Width) / 2 + scrollX;

@@ -8,6 +8,7 @@ namespace HotelReservation
     public partial class Home : Form
     {
         private Label lblDashboard;
+        private Button btnVoiceAssist;
 
         public Home()
         {
@@ -18,6 +19,7 @@ namespace HotelReservation
             SetupDashboardHeaderLink();
             ApplyRoundedCorners();
             WireUpNavigation();
+            SetupVoiceAssistance();
             SetupResponsiveness();
 
             this.Resize += (s, e) => AdjustLayout();
@@ -40,6 +42,33 @@ namespace HotelReservation
             };
 
             groupBox2.Controls.Add(lblDashboard);
+
+            btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
+            btnVoiceAssist.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            groupBox2.Controls.Add(btnVoiceAssist);
+        }
+
+        private void SetupVoiceAssistance()
+        {
+            VoiceAssistant.AttachSpeech(button2, "View Rooms", "View Rooms. Browse available Standard, Deluxe, and Suite rooms.");
+            VoiceAssistant.AttachSpeech(button3, "Book Now", "Book Now. Open the reservation and services page.");
+            VoiceAssistant.AttachSpeech(label5, "Home", "Home page.");
+            VoiceAssistant.AttachSpeech(label7, "Rooms and Suites", "Rooms and Suites. Browse and filter available rooms.");
+            VoiceAssistant.AttachSpeech(label6, "Services", "Services and Booking. Choose additional hotel services and reserve a room.");
+            VoiceAssistant.AttachSpeech(label11, "View Location", "View Location. Open the map and directions to DB Hotel at Debre Berhan University.");
+            VoiceAssistant.AttachSpeech(lblDashboard, "Dashboard", "Admin Dashboard. Sign in required.");
+
+            var commands = new System.Collections.Generic.Dictionary<string, Action>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "view rooms", () => ViewRooms_Click(this, EventArgs.Empty) },
+                { "book now", () => BookNow_Click(this, EventArgs.Empty) },
+                { "view location", () => ViewLocation_Click(this, EventArgs.Empty) }
+            };
+
+            VoiceAssistant.RegisterPage(
+                this,
+                () => "Welcome to DB Hotel at Debre Berhan University. You can say or select View Rooms to browse rooms, Book Now for reservations and services, View Location for the map, or Read Services to hear available hotel services. Press F1 anytime to repeat, or Control M to mute.",
+                commands);
         }
 
         private void SetupResponsiveness()
@@ -81,6 +110,12 @@ namespace HotelReservation
             label6.Left = label11.Left - label6.Width - 25;
             label7.Left = label6.Left - label7.Width - 25;
             label5.Left = label7.Left - label5.Width - 25;
+
+            if (btnVoiceAssist != null)
+            {
+                btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
+                btnVoiceAssist.Top = label5.Top - 6;
+            }
 
             // Safe lookup for footer contacts
             if (groupBox1 != null)

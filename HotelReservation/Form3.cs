@@ -10,9 +10,11 @@ namespace HotelReservation
     {
         private Label lblDashboard;
         private Label lblViewLocation;
+        private Button btnVoiceAssist;
         private Label lblPaymentHeader;
         private TextBox txtTxnRef;
         private Label lblTxnPrompt;
+        private bool _voiceReady;
 
         private string _selectedRoomType = "Deluxe Room";
         private decimal _nightlyRate = 4200m;
@@ -34,6 +36,8 @@ namespace HotelReservation
             ApplyCustomCurvature();
             WireUpNavigation();
             SetupBusinessLogic();
+            SetupVoiceAssistance();
+            _voiceReady = true;
 
             this.Resize += (s, e) => CenterReservationContent();
             CenterReservationContent();
@@ -69,6 +73,64 @@ namespace HotelReservation
             lblViewLocation.Click += (s, e) => OpenLocationMap();
 
             groupBox2.Controls.Add(lblViewLocation);
+
+            btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
+            groupBox2.Controls.Add(btnVoiceAssist);
+        }
+
+        private void SetupVoiceAssistance()
+        {
+            VoiceAssistant.AttachSpeech(dateTimePicker1, "Check-in Date", () => $"Check-in date: {dateTimePicker1.Value:D}");
+            VoiceAssistant.AttachSpeech(dateTimePicker2, "Check-out Date", () => $"Check-out date: {dateTimePicker2.Value:D}");
+            VoiceAssistant.AttachSpeech(comboBox1, "Number of Guests", () => $"Guests: {comboBox1.SelectedItem}");
+            VoiceAssistant.AttachSpeech(textBox1, "Guest Full Name", "Enter your full name.");
+            VoiceAssistant.AttachSpeech(textBox2, "Phone Number", "Enter your contact phone number.");
+            VoiceAssistant.AttachSpeech(radioButton1, "CBE Payment", "Pay with Commercial Bank of Ethiopia.");
+            VoiceAssistant.AttachSpeech(radioButton2, "Telebirr Payment", "Pay with Telebirr.");
+            VoiceAssistant.AttachSpeech(radioButton3, "Cash on Arrival", "Pay cash on arrival at the front desk.");
+            VoiceAssistant.AttachSpeech(txtTxnRef, "Transaction Reference", () => $"{lblTxnPrompt.Text} Current value: {txtTxnRef.Text}");
+            VoiceAssistant.AttachSpeech(button1, "Confirm Booking", () => $"Confirm Booking. Total price is {_calculatedTotal:N0} Birr.");
+
+            VoiceAssistant.AttachSpeech(label5, "Home", "Return to Home page.");
+            VoiceAssistant.AttachSpeech(label7, "Rooms and Suites", "Browse Rooms and Suites.");
+            VoiceAssistant.AttachSpeech(label6, "Services", "Reservation and Services page.");
+            VoiceAssistant.AttachSpeech(lblViewLocation, "View Location", "View Location. Open the map and directions to DB Hotel.");
+            VoiceAssistant.AttachSpeech(lblDashboard, "Dashboard", "Admin Dashboard.");
+
+            CheckBox[] serviceChecks = new CheckBox[] { checkBox1, checkBox2, checkBox3, checkBox4, checkBox5 };
+            for (int i = 0; i < serviceChecks.Length && i < DataStore.Services.Count; i++)
+            {
+                int index = i;
+                CheckBox chk = serviceChecks[index];
+                HotelService svc = DataStore.Services[index];
+
+                VoiceAssistant.AttachSpeech(
+                    chk,
+                    svc.Name,
+                    () => svc.IsAvailable
+                        ? $"{svc.Name}, {svc.Price:N0} Birr. {(chk.Checked ? "Selected" : "Not selected")}."
+                        : $"{svc.Name} is currently unavailable.");
+
+                chk.CheckedChanged += (s, e) =>
+                {
+                    if (_voiceReady)
+                    {
+                        VoiceAssistant.Speak($"{svc.Name} {(chk.Checked ? "selected" : "removed")}. New total is {_calculatedTotal:N0} Birr.");
+                    }
+                };
+            }
+
+            var commands = new Dictionary<string, Action>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "go home", () => Home_Click(this, EventArgs.Empty) },
+                { "view rooms", () => RoomsAndSuites_Click(this, EventArgs.Empty) },
+                { "view location", OpenLocationMap }
+            };
+
+            VoiceAssistant.RegisterPage(
+                this,
+                () => $"Reservation and Services page for {_selectedRoomType} at {_nightlyRate:N0} Birr per night. Current total is {_calculatedTotal:N0} Birr. {VoiceAssistant.GetServicesSummary()} Press F1 to repeat.",
+                commands);
         }
 
         private void SetupCleanPanel7Layout()
@@ -213,6 +275,10 @@ namespace HotelReservation
 
             _calculatedTotal = roomTotal + servicesTotal;
             label22.Text = $"{_calculatedTotal:N0} ETB ({nights}n)";
+            if (_voiceReady)
+            {
+                VoiceAssistant.Speak($"Total updated to {_calculatedTotal:N0} Birr for {nights} night{(nights > 1 ? "s" : "")}.");
+            }
         }
 
         private void ConfirmBooking_Click(object sender, EventArgs e)
@@ -223,6 +289,7 @@ namespace HotelReservation
 
             if (string.IsNullOrWhiteSpace(guestName))
             {
+                VoiceAssistant.Speak("Please enter the guest's full name.");
                 MessageBox.Show("Please enter the guest's full name.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 textBox1.Focus();
                 return;
@@ -230,6 +297,7 @@ namespace HotelReservation
 
             if (string.IsNullOrWhiteSpace(phone))
             {
+                VoiceAssistant.Speak("Please enter a contact phone number.");
                 MessageBox.Show("Please enter a contact phone number.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 textBox2.Focus();
                 return;
@@ -237,6 +305,7 @@ namespace HotelReservation
 
             if (dateTimePicker2.Value.Date <= dateTimePicker1.Value.Date)
             {
+                VoiceAssistant.Speak("Check-out date must be after check-in date.");
                 MessageBox.Show("Check-out date must be after check-in date.", "Date Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 dateTimePicker2.Focus();
                 return;
@@ -244,6 +313,7 @@ namespace HotelReservation
 
             if (string.IsNullOrWhiteSpace(txnCode))
             {
+                VoiceAssistant.Speak("Please enter the transaction reference code or receipt number.");
                 MessageBox.Show("Please enter the transaction reference code or receipt number.", "Payment Information Needed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtTxnRef.Focus();
                 return;
@@ -252,6 +322,7 @@ namespace HotelReservation
             var assignedRoom = DataStore.AllocateAvailableRoom(_selectedRoomType);
             if (assignedRoom == null)
             {
+                VoiceAssistant.Speak("Sorry, no rooms are currently available in this category.");
                 MessageBox.Show("Sorry, no rooms are currently available in this category! Please check with front-desk admin.", "No Rooms Available", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -277,6 +348,7 @@ namespace HotelReservation
 
             DataStore.Reservations.Insert(0, newBooking);
 
+            VoiceAssistant.Speak($"Reservation submitted for {newBooking.GuestName}. Assigned room {assignedRoom.RoomNumber}. Total {newBooking.TotalPrice:N0} Birr.");
             MessageBox.Show(
                 $"Reservation submitted for verification!\n\nGuest: {newBooking.GuestName}\nAssigned Room: #{assignedRoom.RoomNumber}\nTotal: {newBooking.TotalPrice:N0} ETB\nPayment Method: {newBooking.PaymentMethod}\nRef Code: {newBooking.TransactionRef}\n\nStatus: Pending Admin Payment Verification.",
                 "Submitted for Verification",
@@ -338,6 +410,12 @@ namespace HotelReservation
             label6.Left = lblViewLocation.Left - label6.Width - 25;
             label7.Left = label6.Left - label7.Width - 25;
             label5.Left = label7.Left - label5.Width - 25;
+
+            if (btnVoiceAssist != null)
+            {
+                btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
+                btnVoiceAssist.Top = label5.Top - 6;
+            }
 
             label2.Left = (this.ClientSize.Width - label2.Width) / 2;
 
