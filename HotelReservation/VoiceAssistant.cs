@@ -15,6 +15,7 @@ namespace HotelReservation
         private static readonly SpeechSynthesizer _synth = new SpeechSynthesizer();
         private static SpeechRecognitionEngine _recognizer;
         private static bool _recognizerStarted;
+        private static volatile bool _isSpeaking;
         private static readonly object _sync = new object();
         private static Func<string> _currentPageSummaryProvider;
         private static readonly Dictionary<string, Action> _activeCommands =
@@ -22,6 +23,7 @@ namespace HotelReservation
 
         public static bool IsEnabled { get; private set; } = false;
         public static bool IsVoiceRecognitionAvailable { get; private set; }
+        public static string LastRecognitionStatus { get; private set; } = "Microphone not started.";
 
         public static event Action<bool> EnabledChanged;
 
@@ -32,6 +34,8 @@ namespace HotelReservation
                 _synth.SetOutputToDefaultAudioDevice();
                 _synth.Rate = 0;
                 _synth.Volume = 100;
+                _synth.SpeakStarted += (s, e) => _isSpeaking = true;
+                _synth.SpeakCompleted += (s, e) => _isSpeaking = false;
             }
             catch
             {
@@ -44,8 +48,10 @@ namespace HotelReservation
             try
             {
                 _recognizer = new SpeechRecognitionEngine();
-                var commands = new Choices(new string[]
+
+                var commandsAndQuestions = new Choices(new string[]
                 {
+                    // Navigation commands
                     "go home",
                     "view rooms",
                     "book now",
@@ -56,32 +62,87 @@ namespace HotelReservation
                     "detect my location",
                     "show route",
                     "center on hotel",
-                    "stop speaking"
+                    "stop speaking",
+
+                    // Client questions
+                    "where is the hotel",
+                    "what is the location",
+                    "how do i get to the hotel",
+                    "what services do you have",
+                    "what services are available",
+                    "how much are the rooms",
+                    "what rooms are available",
+                    "how much is a standard room",
+                    "how much is a deluxe room",
+                    "how much is a suite",
+                    "how do i book a room",
+                    "how can i reserve a room",
+                    "what payment methods do you accept",
+                    "how can i pay",
+                    "what is the phone number",
+                    "what is the email",
+                    "how can i contact the hotel",
+                    "do you have airport pickup",
+                    "do you have restaurant",
+                    "do you have laundry",
+                    "do you have spa",
+                    "do you have gym",
+                    "help",
+                    "what can i ask"
                 });
 
-                var builder = new GrammarBuilder(commands);
-                _recognizer.LoadGrammar(new Grammar(builder));
+                var commandGrammar = new Grammar(new GrammarBuilder(commandsAndQuestions))
+                {
+                    Name = "HotelCommandsAndQA",
+                    Priority = 10
+                };
+                _recognizer.LoadGrammar(commandGrammar);
+
+                // Also load dictation grammar so external free-form questions can be heard
+                try
+                {
+                    var dictation = new DictationGrammar
+                    {
+                        Name = "ClientDictation",
+                        Priority = 1
+                    };
+                    _recognizer.LoadGrammar(dictation);
+                }
+                catch
+                {
+                    // Dictation grammar may not be supported on all Windows configurations.
+                }
+
                 _recognizer.SetInputToDefaultAudioDevice();
                 _recognizer.SpeechRecognized += Recognizer_SpeechRecognized;
                 _recognizer.RecognizeAsync(RecognizeMode.Multiple);
                 _recognizerStarted = true;
                 IsVoiceRecognitionAvailable = true;
+                LastRecognitionStatus = "Listening to microphone.";
             }
-            catch
+            catch (Exception ex)
             {
-                // Microphone or Windows speech recognizer may not be configured.
                 IsVoiceRecognitionAvailable = false;
                 _recognizerStarted = false;
+                LastRecognitionStatus = $"Microphone unavailable: {ex.Message}";
             }
         }
 
         private static void Recognizer_SpeechRecognized(object sender, SpeechRecognizedEventArgs e)
         {
-            if (!IsEnabled || e.Result == null || e.Result.Confidence < 0.65f)
+            if (!IsEnabled || _isSpeaking || e.Result == null)
                 return;
 
-            string command = e.Result.Text.Trim();
-            if (command.Equals("stop speaking", StringComparison.OrdinalIgnoreCase))
+            bool isCommandGrammar = e.Result.Grammar != null && e.Result.Grammar.Name == "HotelCommandsAndQA";
+            float minConfidence = isCommandGrammar ? 0.60f : 0.45f;
+            if (e.Result.Confidence < minConfidence)
+                return;
+
+            string spokenText = e.Result.Text.Trim();
+            if (string.IsNullOrWhiteSpace(spokenText))
+                return;
+
+            if (spokenText.Equals("stop speaking", StringComparison.OrdinalIgnoreCase))
             {
                 Stop();
                 return;
@@ -90,21 +151,138 @@ namespace HotelReservation
             Action action = null;
             lock (_sync)
             {
-                _activeCommands.TryGetValue(command, out action);
+                _activeCommands.TryGetValue(spokenText, out action);
             }
 
             if (action != null)
             {
-                Form activeForm = Form.ActiveForm;
-                if (activeForm != null && activeForm.IsHandleCreated)
-                {
-                    activeForm.BeginInvoke(action);
-                }
-                else
-                {
-                    action();
-                }
+                RunOnUiThread(action);
+                return;
             }
+
+            string answer = AnswerClientQuestion(spokenText);
+            if (!string.IsNullOrEmpty(answer))
+            {
+                RunOnUiThread(() => Speak(answer));
+            }
+        }
+
+        private static void RunOnUiThread(Action action)
+        {
+            if (action == null) return;
+
+            Form activeForm = Form.ActiveForm;
+            if (activeForm != null && activeForm.IsHandleCreated)
+            {
+                activeForm.BeginInvoke(action);
+            }
+            else
+            {
+                action();
+            }
+        }
+
+        public static string AnswerClientQuestion(string question)
+        {
+            if (string.IsNullOrWhiteSpace(question))
+                return null;
+
+            string q = question.ToLowerInvariant();
+
+            if (q.Contains("where") || q.Contains("location") || q.Contains("address") || q.Contains("university") || q.Contains("get to the hotel"))
+            {
+                return "DB Hotel is located at Debre Berhan University, Debre Berhan, Ethiopia. You can say View Location to open the map and check the distance from your city.";
+            }
+
+            if (q.Contains("airport") || q.Contains("pickup"))
+            {
+                return DescribeSingleService("Airport pickup");
+            }
+
+            if (q.Contains("restaurant") || q.Contains("meal") || q.Contains("food") || q.Contains("breakfast"))
+            {
+                return DescribeSingleService("Restaurant meals");
+            }
+
+            if (q.Contains("laundry") || q.Contains("wash"))
+            {
+                return DescribeSingleService("Laundry");
+            }
+
+            if (q.Contains("spa") || q.Contains("massage"))
+            {
+                return DescribeSingleService("Spa");
+            }
+
+            if (q.Contains("gym") || q.Contains("fitness"))
+            {
+                return DescribeSingleService("Gym");
+            }
+
+            if (q.Contains("service"))
+            {
+                return GetServicesSummary();
+            }
+
+            if (q.Contains("standard"))
+            {
+                int free = DataStore.Rooms.Count(r => r.RoomType.IndexOf("Standard", StringComparison.OrdinalIgnoreCase) >= 0 && r.Status == RoomStatus.Available);
+                return $"Standard Rooms cost 3,200 Birr per night. There are currently {free} Standard Rooms available.";
+            }
+
+            if (q.Contains("deluxe"))
+            {
+                int free = DataStore.Rooms.Count(r => r.RoomType.IndexOf("Deluxe", StringComparison.OrdinalIgnoreCase) >= 0 && r.Status == RoomStatus.Available);
+                return $"Deluxe Rooms cost 4,200 Birr per night. There are currently {free} Deluxe Rooms available.";
+            }
+
+            if (q.Contains("suite") || q.Contains("family") || q.Contains("executive"))
+            {
+                int free = DataStore.Rooms.Count(r => r.RoomType.IndexOf("Suite", StringComparison.OrdinalIgnoreCase) >= 0 && r.Status == RoomStatus.Available);
+                return $"Suites cost 7,200 Birr per night. There are currently {free} Suites available.";
+            }
+
+            if (q.Contains("room") || q.Contains("price") || q.Contains("cost") || q.Contains("available") || q.Contains("how much"))
+            {
+                int freeStandard = DataStore.Rooms.Count(r => r.RoomType.IndexOf("Standard", StringComparison.OrdinalIgnoreCase) >= 0 && r.Status == RoomStatus.Available);
+                int freeDeluxe = DataStore.Rooms.Count(r => r.RoomType.IndexOf("Deluxe", StringComparison.OrdinalIgnoreCase) >= 0 && r.Status == RoomStatus.Available);
+                int freeSuite = DataStore.Rooms.Count(r => r.RoomType.IndexOf("Suite", StringComparison.OrdinalIgnoreCase) >= 0 && r.Status == RoomStatus.Available);
+
+                return $"We have {freeStandard} Standard Rooms at 3,200 Birr, {freeDeluxe} Deluxe Rooms at 4,200 Birr, and {freeSuite} Suites at 7,200 Birr per night. Say View Rooms to browse them.";
+            }
+
+            if (q.Contains("book") || q.Contains("reserve") || q.Contains("reservation"))
+            {
+                return "To book a room, say Book Now or View Rooms, choose your check-in and check-out dates, select your services, enter your name and phone number, and confirm your booking.";
+            }
+
+            if (q.Contains("pay") || q.Contains("payment") || q.Contains("cbe") || q.Contains("telebirr") || q.Contains("cash"))
+            {
+                return "We accept Commercial Bank of Ethiopia transfer, Telebirr mobile payment, and cash on arrival at the front desk.";
+            }
+
+            if (q.Contains("phone") || q.Contains("email") || q.Contains("contact") || q.Contains("call"))
+            {
+                return "You can contact DB Hotel by phone at plus 251 91 234 5678, or by email at DB@hotel.com.";
+            }
+
+            if (q.Contains("help") || q.Contains("what can i ask"))
+            {
+                return "You can ask me where the hotel is, what services are available, room prices and availability, how to book, payment methods, or contact details. You can also say Go Home, View Rooms, Book Now, or View Location.";
+            }
+
+            return null;
+        }
+
+        private static string DescribeSingleService(string serviceName)
+        {
+            var svc = DataStore.Services.FirstOrDefault(s => s.Name.Equals(serviceName, StringComparison.OrdinalIgnoreCase));
+            if (svc == null)
+                return $"{serviceName} information is currently unavailable.";
+
+            return svc.IsAvailable
+                ? $"Yes, {svc.Name} is available for {svc.Price:N0} Birr."
+                : $"{svc.Name} is currently unavailable.";
         }
 
         public static void Speak(string text)
@@ -128,6 +306,7 @@ namespace HotelReservation
             try
             {
                 _synth.SpeakAsyncCancelAll();
+                _isSpeaking = false;
             }
             catch
             {
@@ -140,7 +319,6 @@ namespace HotelReservation
             IsEnabled = !IsEnabled;
             if (IsEnabled)
             {
-                Speak("Voice assistance enabled. Press F1 to hear this page.");
                 if (_recognizer == null)
                 {
                     InitializeRecognizer();
@@ -151,12 +329,19 @@ namespace HotelReservation
                     {
                         _recognizer.RecognizeAsync(RecognizeMode.Multiple);
                         _recognizerStarted = true;
+                        IsVoiceRecognitionAvailable = true;
+                        LastRecognitionStatus = "Listening to microphone.";
                     }
                     catch
                     {
-                        // Ignore if microphone unavailable.
+                        IsVoiceRecognitionAvailable = false;
                     }
                 }
+
+                string micNotice = IsVoiceRecognitionAvailable
+                    ? "Voice assistance enabled. I am listening. You can ask questions or press F1 to hear this page."
+                    : "Voice assistance enabled for screen reading. Microphone speech recognition is not available on this device. Press F1 to hear this page.";
+                Speak(micNotice);
             }
             else
             {
@@ -251,7 +436,7 @@ namespace HotelReservation
                 Size = new Size(92, 32),
                 Cursor = Cursors.Hand,
                 AccessibleName = "Toggle Voice Assistance",
-                AccessibleDescription = "Turns voice assistance on or off. Shortcut Control M."
+                AccessibleDescription = "Turns voice assistance and microphone listening on or off. Shortcut Control M."
             };
             btn.FlatAppearance.BorderSize = 0;
 
