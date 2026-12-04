@@ -39,20 +39,6 @@ A modern, responsive desktop hotel reservation and front-desk management system 
 
 ---
 
-## 📸 Screenshots
-
-| Home Page | Rooms & Suites |
-| :---: | :---: |
-| ![Home](Screenshots/Home.png) | ![Rooms and Suites](Screenshots/Rooms.png) |
-
-| Reservation Screen | Management Dashboard |
-| :---: | :---: |
-| ![Reservation](Screenshots/Reservation.png) | ![Dashboard](Screenshots/Dashboard.png) |
-
-> *Tip: Save your screenshot images into a folder named `Screenshots` in your repository matching the names above to display them automatically.*
-
----
-
 ## 📋 Business Rules
 
 ### Room Availability

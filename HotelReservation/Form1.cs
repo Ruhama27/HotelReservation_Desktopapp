@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -63,22 +63,24 @@ namespace HotelReservation
         {
             int rightMargin = this.ClientSize.Width - 40;
 
-            // Header navigation: Home -> Rooms and Suites -> Services -> Dashboard -> Book Now
+            // Header navigation: Home -> Rooms and Suites -> Services -> View location -> Dashboard -> Book Now
             button3.Left = rightMargin - button3.Width;
 
             if (lblDashboard != null)
             {
-                lblDashboard.Left = button3.Left - 105;
+                lblDashboard.Left = button3.Left - lblDashboard.Width - 25;
                 lblDashboard.Top = label6.Top;
-                label6.Left = lblDashboard.Left - 85;
+                label11.Left = lblDashboard.Left - label11.Width - 25;
             }
             else
             {
-                label6.Left = button3.Left - 90;
+                label11.Left = button3.Left - label11.Width - 25;
             }
 
-            label7.Left = label6.Left - 140;
-            label5.Left = label7.Left - 75;
+            label11.Top = label6.Top;
+            label6.Left = label11.Left - label6.Width - 25;
+            label7.Left = label6.Left - label7.Width - 25;
+            label5.Left = label7.Left - label5.Width - 25;
 
             // Safe lookup for footer contacts
             if (groupBox1 != null)
@@ -107,11 +109,22 @@ namespace HotelReservation
             label5.Cursor = Cursors.Hand;
             label6.Cursor = Cursors.Hand;
             label7.Cursor = Cursors.Hand;
+            label11.Cursor = Cursors.Hand;
+            label11.ForeColor = Color.FromArgb(61, 42, 48);
 
             button2.Click += ViewRooms_Click;
             button3.Click += BookNow_Click;
             label7.Click += ViewRooms_Click;
             label6.Click += BookNow_Click;
+            label11.Click += ViewLocation_Click;
+        }
+
+        private void ViewLocation_Click(object sender, EventArgs e)
+        {
+            Form7 mapForm = new Form7();
+            this.Hide();
+            mapForm.Show();
+            mapForm.FormClosed += (s, args) => this.Show();
         }
 
         private void ViewRooms_Click(object sender, EventArgs e)

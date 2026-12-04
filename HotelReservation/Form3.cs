@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -9,6 +9,7 @@ namespace HotelReservation
     public partial class Form3 : Form
     {
         private Label lblDashboard;
+        private Label lblViewLocation;
         private Label lblPaymentHeader;
         private TextBox txtTxnRef;
         private Label lblTxnPrompt;
@@ -55,6 +56,19 @@ namespace HotelReservation
             };
 
             groupBox2.Controls.Add(lblDashboard);
+
+            lblViewLocation = new Label
+            {
+                Text = "View Location",
+                Font = new Font("Georgia", 10F, FontStyle.Regular),
+                ForeColor = Color.FromArgb(61, 42, 48),
+                AutoSize = true,
+                Cursor = Cursors.Hand
+            };
+
+            lblViewLocation.Click += (s, e) => OpenLocationMap();
+
+            groupBox2.Controls.Add(lblViewLocation);
         }
 
         private void SetupCleanPanel7Layout()
@@ -313,13 +327,15 @@ namespace HotelReservation
             {
                 lblDashboard.Left = rightMargin - lblDashboard.Width;
                 lblDashboard.Top = label6.Top;
-                label6.Left = lblDashboard.Left - label6.Width - 25;
+                lblViewLocation.Left = lblDashboard.Left - lblViewLocation.Width - 25;
             }
             else
             {
-                label6.Left = rightMargin - label6.Width;
+                lblViewLocation.Left = rightMargin - lblViewLocation.Width;
             }
 
+            lblViewLocation.Top = label6.Top;
+            label6.Left = lblViewLocation.Left - label6.Width - 25;
             label7.Left = label6.Left - label7.Width - 25;
             label5.Left = label7.Left - label5.Width - 25;
 
@@ -347,6 +363,14 @@ namespace HotelReservation
             groupBox5.Left = rightColumnX;
             panel9.Left = rightColumnX;
             button1.Left = rightColumnX + groupBox5.Width - button1.Width;
+        }
+
+        private void OpenLocationMap()
+        {
+            Form7 mapForm = new Form7();
+            this.Hide();
+            mapForm.Show();
+            mapForm.FormClosed += (s, args) => this.Show();
         }
 
         private void Home_Click(object sender, EventArgs e)

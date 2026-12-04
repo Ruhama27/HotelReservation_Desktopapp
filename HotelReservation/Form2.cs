@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -10,6 +10,7 @@ namespace HotelReservation
     public partial class Form2 : Form
     {
         private Label lblDashboard;
+        private Label lblViewLocation;
 
         // Filter Controls
         private ComboBox cmbRoomCategory;
@@ -125,6 +126,19 @@ namespace HotelReservation
             };
 
             groupBox2.Controls.Add(lblDashboard);
+
+            lblViewLocation = new Label
+            {
+                Text = "View Location",
+                Font = new Font("Georgia", 10F, FontStyle.Regular),
+                ForeColor = Color.FromArgb(61, 42, 48),
+                AutoSize = true,
+                Cursor = Cursors.Hand
+            };
+
+            lblViewLocation.Click += (s, e) => OpenLocationMap();
+
+            groupBox2.Controls.Add(lblViewLocation);
         }
 
         private void BuildFull20RoomCatalog()
@@ -336,16 +350,18 @@ namespace HotelReservation
             button3.Left = groupBox2.Width - button3.Width - 40;
             if (lblDashboard != null)
             {
-                lblDashboard.Left = button3.Left - 105;
+                lblDashboard.Left = button3.Left - lblDashboard.Width - 25;
                 lblDashboard.Top = label6.Top;
-                label6.Left = lblDashboard.Left - 85;
+                lblViewLocation.Left = lblDashboard.Left - lblViewLocation.Width - 25;
             }
             else
             {
-                label6.Left = button3.Left - 90;
+                lblViewLocation.Left = button3.Left - lblViewLocation.Width - 25;
             }
-            label7.Left = label6.Left - 140;
-            label5.Left = label7.Left - 75;
+            lblViewLocation.Top = label6.Top;
+            label6.Left = lblViewLocation.Left - label6.Width - 25;
+            label7.Left = label6.Left - label7.Width - 25;
+            label5.Left = label7.Left - label5.Width - 25;
 
             // 3. Center titles and availability panel
             label2.Left = (clientWidth - label2.Width) / 2 + scrollX;
@@ -433,6 +449,14 @@ namespace HotelReservation
             this.Hide();
             reservationForm.Show();
             reservationForm.FormClosed += (s, args) => this.Show();
+        }
+
+        private void OpenLocationMap()
+        {
+            Form7 mapForm = new Form7();
+            this.Hide();
+            mapForm.Show();
+            mapForm.FormClosed += (s, args) => this.Show();
         }
 
         private void Home_Click(object sender, EventArgs e)
