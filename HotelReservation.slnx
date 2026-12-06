@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="HotelReservation/HotelReservation.csproj" Id="98d9335d-41f8-4cda-8b5d-8fa2287e378e" />
+  <Project Path="HotelReservation.BusinessApi/HotelReservation.BusinessApi.csproj" />
+  <Project Path="HotelReservation.Data/HotelReservation.Data.csproj" />
 </Solution>

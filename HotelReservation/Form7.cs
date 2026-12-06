@@ -41,6 +41,7 @@ namespace HotelReservation
         private Label lblViewLocation;
         private Button btnBookNow;
         private Button btnVoiceAssist;
+        private Button btnVoiceLanguage;
 
         private Panel sidePanel;
         private ComboBox cmbOrigin;
@@ -122,6 +123,9 @@ namespace HotelReservation
 
             btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
             groupBox2.Controls.Add(btnVoiceAssist);
+
+            btnVoiceLanguage = VoiceAssistant.CreateLanguageToggleButton();
+            groupBox2.Controls.Add(btnVoiceLanguage);
 
             label5.Click += (s, e) => NavigateToHome();
             label7.Click += (s, e) => OpenForm(new Form2());
@@ -587,6 +591,11 @@ namespace HotelReservation
             {
                 btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
                 btnVoiceAssist.Top = label5.Top - 6;
+                if (btnVoiceLanguage != null)
+                {
+                    btnVoiceLanguage.Left = btnVoiceAssist.Left - btnVoiceLanguage.Width - 10;
+                    btnVoiceLanguage.Top = btnVoiceAssist.Top;
+                }
             }
         }
 

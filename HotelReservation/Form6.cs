@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -172,6 +172,10 @@ namespace HotelReservation
 
         private void LoadTables()
         {
+            DataStore.SyncFromApi();
+            roomsGrid.Rows.Clear();
+            servicesGrid.Rows.Clear();
+
             foreach (Room room in DataStore.Rooms)
                 roomsGrid.Rows.Add(room.RoomNumber, room.RoomType, room.NightlyRate, room.Status.ToString());
 
@@ -202,7 +206,11 @@ namespace HotelReservation
                 service.IsAvailable = Convert.ToBoolean(servicesGrid.Rows[i].Cells["Available"].Value);
             }
 
-            MessageBox.Show("Room and service settings saved successfully.", "Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            bool savedToApi = DataStore.SaveRoomAndServiceSettings();
+            string note = savedToApi
+                ? "Room and service settings saved to SQL Server via API."
+                : "API offline: settings saved locally in memory.";
+            MessageBox.Show(note, "Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private bool ValidatePrices(DataGridView grid, string columnName)

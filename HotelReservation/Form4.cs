@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
@@ -19,6 +19,7 @@ namespace HotelReservation
         private Button btnReleaseToBusiness;
         private Label lblCleaningSummary;
         private Button btnManageRooms;
+        private Label lblApiStatus;
 
         public Form4()
         {
@@ -252,7 +253,7 @@ namespace HotelReservation
                 var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.TransactionRef == txnRef);
                 if (match != null)
                 {
-                    match.PaymentStatus = "Paid (Verified)";
+                    DataStore.VerifyPayment(match);
                 }
 
                 MessageBox.Show($"Payment approved successfully for {guest}!", "Payment Verified", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -283,7 +284,7 @@ namespace HotelReservation
                 var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.TransactionRef == txnRef);
                 if (match != null)
                 {
-                    match.PaymentStatus = "Rejected (Unpaid)";
+                    DataStore.RejectPayment(match);
                 }
                 RefreshDashboardData();
             }
@@ -361,6 +362,16 @@ namespace HotelReservation
                 RefreshDashboardData();
             };
             groupBox1.Controls.Add(btnManageRooms);
+
+            lblApiStatus = new Label
+            {
+                Text = "API: Checking...",
+                Location = new Point(28, 608),
+                Size = new Size(225, 22),
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(100, 85, 88)
+            };
+            groupBox1.Controls.Add(lblApiStatus);
         }
 
         private void ApplyRoundedInterface()
@@ -408,6 +419,13 @@ namespace HotelReservation
 
         private void RefreshDashboardData()
         {
+            bool synced = DataStore.SyncFromApi();
+            if (lblApiStatus != null)
+            {
+                lblApiStatus.Text = synced ? "API: Connected (SQL Server)" : "API: Offline (Local Mode)";
+                lblApiStatus.ForeColor = synced ? Color.FromArgb(34, 139, 34) : Color.FromArgb(178, 34, 34);
+            }
+
             FilterGrid("");
 
             int occupiedCount = DataStore.Rooms.Count(r => r.Status == RoomStatus.Occupied);
@@ -529,8 +547,7 @@ namespace HotelReservation
                 var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.RoomNumber == roomNum);
                 if (match != null)
                 {
-                    DataStore.Reservations.Remove(match);
-                    DataStore.MakeRoomAvailable(roomNum);
+                    DataStore.DeleteReservation(match);
                 }
                 RefreshDashboardData();
             }

@@ -76,30 +76,57 @@ A modern, responsive desktop hotel reservation and front-desk management system 
 - Administrators can search the reservations table by guest, room, or transaction reference.
 - An active guest can be checked out only after selecting the reservation.
 - Checking out a guest changes the reservation status to `Departed` and the room status to `Cleaning`.
-- Reservation data is stored in memory and is reset when the application closes.
+- Reservation, room, service, and user data is persisted in **SQL Server** (`HotelReservationDB`) via the REST API (`HotelReservation.BusinessApi`), with automatic in-memory fallback when offline.
+
+### 6. Location & Directions (`Form7`)
+- Interactive map centered on **Debre Berhan University, Ethiopia** (`9.6572, 39.5206`) using `GMap.NET` (`GoogleMap` tiles).
+- Calculates straight-line distance, estimated driving distance, and travel time from preset Ethiopian cities, coordinates, or IP-detected location, with one-click Google Maps directions.
+
+### 7. Bilingual Voice Assistance (`VoiceAssistant.cs`)
+- Optional accessibility mode (default **OFF**, toggleable via **Voice: OFF/ON** or `Ctrl+M`, language toggle `Ctrl+L`) supporting **English** and **Amharic (አማርኛ)**.
+- Provides Text-to-Speech navigation, live microphone listening, and client Q&A for room availability, services, pricing, booking, and hotel location.
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Language:** C#
-- **Framework:** .NET Framework / Windows Forms (WinForms)
+- **Desktop Presentation Layer:** C# / .NET Framework 4.7.2 Windows Forms (`HotelReservation`), `GMap.NET.WindowsForms`, `System.Speech`
+- **Business / API Layer:** ASP.NET Core Web API (.NET 10) (`HotelReservation.BusinessApi`), Swagger/OpenAPI, `IPasswordHasher<User>`, `ILogger`
+- **Data Layer:** EF Core 10 Code-First (`HotelReservation.Data`) with Microsoft SQL Server (`HotelReservationDB`)
 - **UI Engine:** GDI+ (`System.Drawing`, `System.Drawing.Drawing2D`)
 - **IDE:** Visual Studio 2022 / 2026
 
 ---
 
-## 📂 Project Architecture
+## 📂 Three-Tier Project Architecture
 
 ```text
-HotelReservation/
-├── Home.cs / form1.cs             # Main landing form logic
-├── formdesigner.cs                # Designer layout for Home
-├── Form2.cs                       # Rooms & suites catalog logic
-├── form2designer.cs               # Designer layout for Form2
-├── Form3.cs                       # Reservation & guest intake logic
-├── form3designer.cs               # Designer layout for Form3
-├── Form4.cs                       # Admin dashboard logic
-├── form4designer.cs               # Designer layout for Form4
-├── Program.cs                     # Application bootstrapper
-└── Properties/                    # Assembly info and application resources
+HotelReservation.slnx
+├── HotelReservation/                  # Presentation Layer (WinForms Desktop App)
+│   ├── ApiClient.cs                   # HttpClient wrapper communicating with BusinessApi
+│   ├── DataStore.cs                   # API-synchronized client cache
+│   ├── VoiceAssistant.cs              # Bilingual English/Amharic voice & Q&A assistant
+│   ├── Form1.cs                       # Home, AdminLoginForm, RegisterStaffForm
+│   ├── Form2.cs                       # Rooms & Suites catalog & filter
+│   ├── Form3.cs                       # Reservation, Services & Payment submission
+│   ├── Form4.cs                       # Admin dashboard & arrivals management
+│   ├── Form6.cs                       # Room & service price/status management
+│   └── Form7.cs                       # Debre Berhan University map & directions
+├── HotelReservation.BusinessApi/      # Business / API Layer (ASP.NET Core Web API)
+│   ├── Controllers/                   # Users, Rooms, Services, Reservations CRUD
+│   ├── DTOs/                          # Request/Response DTOs with validation
+│   ├── Services/                      # Business logic interfaces & implementations
+│   ├── Middleware/                    # Global exception handling
+│   └── Seed/DbSeeder.cs               # Initial rooms, services, reservations, admin user
+└── HotelReservation.Data/             # Data Layer (EF Core Code-First)
+    ├── Entities/                      # User, UserProfile, Room, Reservation, HotelService, ReservationService
+    ├── Context/AppDbContext.cs        # DbSets & Fluent API relationship mappings
+    └── Migrations/                    # EF Core migrations for SQL Server
+```
+
+### Database Setup & Running in Visual Studio
+1. Apply migrations (or start `HotelReservation.BusinessApi` which runs `MigrateAsync()` and seeds automatically):
+   ```powershell
+   dotnet ef database update --project HotelReservation.Data --startup-project HotelReservation.BusinessApi
+   ```
+2. In Visual Studio, right-click the **Solution** → **Configure Startup Projects...** → **Multiple startup projects** → set **Start** for both `HotelReservation.BusinessApi` (`http` profile on `http://localhost:5050`) and `HotelReservation`.

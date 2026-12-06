@@ -11,6 +11,7 @@ namespace HotelReservation
         private Label lblDashboard;
         private Label lblViewLocation;
         private Button btnVoiceAssist;
+        private Button btnVoiceLanguage;
         private Label lblPaymentHeader;
         private TextBox txtTxnRef;
         private Label lblTxnPrompt;
@@ -76,6 +77,9 @@ namespace HotelReservation
 
             btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
             groupBox2.Controls.Add(btnVoiceAssist);
+
+            btnVoiceLanguage = VoiceAssistant.CreateLanguageToggleButton();
+            groupBox2.Controls.Add(btnVoiceLanguage);
         }
 
         private void SetupVoiceAssistance()
@@ -217,6 +221,8 @@ namespace HotelReservation
 
         private void SetupBusinessLogic()
         {
+            DataStore.SyncFromApi();
+
             // Keep the text in the form consistent with the reservation UI.
             label12.Text = "Guests";
             checkBox1.Text = "Restaurant meals";
@@ -319,38 +325,51 @@ namespace HotelReservation
                 return;
             }
 
-            var assignedRoom = DataStore.AllocateAvailableRoom(_selectedRoomType);
-            if (assignedRoom == null)
+            string paymentMethod = "CBE";
+            if (radioButton2.Checked) paymentMethod = "Telebirr";
+            else if (radioButton3.Checked) paymentMethod = "Others (Cash)";
+
+            var selectedServiceIds = new List<int>();
+            CheckBox[] serviceChecks = new CheckBox[] { checkBox1, checkBox2, checkBox3, checkBox4, checkBox5 };
+            for (int i = 0; i < serviceChecks.Length && i < DataStore.Services.Count; i++)
+            {
+                if (serviceChecks[i].Checked && DataStore.Services[i].ApiId > 0)
+                {
+                    selectedServiceIds.Add(DataStore.Services[i].ApiId);
+                }
+            }
+
+            Reservation newBooking;
+            try
+            {
+                newBooking = DataStore.CreateReservation(
+                    guestName,
+                    phone,
+                    _selectedRoomType,
+                    dateTimePicker1.Value.Date,
+                    dateTimePicker2.Value.Date,
+                    _calculatedTotal,
+                    paymentMethod,
+                    txnCode,
+                    selectedServiceIds);
+            }
+            catch (InvalidOperationException ex)
+            {
+                VoiceAssistant.Speak(ex.Message);
+                MessageBox.Show(ex.Message, "Reservation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (newBooking == null)
             {
                 VoiceAssistant.Speak("Sorry, no rooms are currently available in this category.");
                 MessageBox.Show("Sorry, no rooms are currently available in this category! Please check with front-desk admin.", "No Rooms Available", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            string paymentMethod = "CBE";
-            if (radioButton2.Checked) paymentMethod = "Telebirr";
-            else if (radioButton3.Checked) paymentMethod = "Others (Cash)";
-
-            Reservation newBooking = new Reservation
-            {
-                GuestName = guestName,
-                PhoneNumber = phone,
-                RoomType = assignedRoom.RoomType,
-                RoomNumber = assignedRoom.RoomNumber,
-                CheckIn = dateTimePicker1.Value.Date,
-                CheckOut = dateTimePicker2.Value.Date,
-                TotalPrice = _calculatedTotal,
-                PaymentMethod = paymentMethod,
-                TransactionRef = txnCode,
-                PaymentStatus = "Pending Verification",
-                StayStatus = "Active"
-            };
-
-            DataStore.Reservations.Insert(0, newBooking);
-
-            VoiceAssistant.Speak($"Reservation submitted for {newBooking.GuestName}. Assigned room {assignedRoom.RoomNumber}. Total {newBooking.TotalPrice:N0} Birr.");
+            VoiceAssistant.Speak($"Reservation submitted for {newBooking.GuestName}. Assigned room {newBooking.RoomNumber}. Total {newBooking.TotalPrice:N0} Birr.");
             MessageBox.Show(
-                $"Reservation submitted for verification!\n\nGuest: {newBooking.GuestName}\nAssigned Room: #{assignedRoom.RoomNumber}\nTotal: {newBooking.TotalPrice:N0} ETB\nPayment Method: {newBooking.PaymentMethod}\nRef Code: {newBooking.TransactionRef}\n\nStatus: Pending Admin Payment Verification.",
+                $"Reservation submitted for verification!\n\nGuest: {newBooking.GuestName}\nAssigned Room: #{newBooking.RoomNumber}\nTotal: {newBooking.TotalPrice:N0} ETB\nPayment Method: {newBooking.PaymentMethod}\nRef Code: {newBooking.TransactionRef}\n\nStatus: Pending Admin Payment Verification.",
                 "Submitted for Verification",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -415,6 +434,11 @@ namespace HotelReservation
             {
                 btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
                 btnVoiceAssist.Top = label5.Top - 6;
+                if (btnVoiceLanguage != null)
+                {
+                    btnVoiceLanguage.Left = btnVoiceAssist.Left - btnVoiceLanguage.Width - 10;
+                    btnVoiceLanguage.Top = btnVoiceAssist.Top;
+                }
             }
 
             label2.Left = (this.ClientSize.Width - label2.Width) / 2;

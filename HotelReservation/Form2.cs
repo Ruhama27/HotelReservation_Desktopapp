@@ -12,6 +12,7 @@ namespace HotelReservation
         private Label lblDashboard;
         private Label lblViewLocation;
         private Button btnVoiceAssist;
+        private Button btnVoiceLanguage;
 
         // Filter Controls
         private ComboBox cmbRoomCategory;
@@ -144,6 +145,9 @@ namespace HotelReservation
 
             btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
             groupBox2.Controls.Add(btnVoiceAssist);
+
+            btnVoiceLanguage = VoiceAssistant.CreateLanguageToggleButton();
+            groupBox2.Controls.Add(btnVoiceLanguage);
         }
 
         private void SetupVoiceAssistance()
@@ -418,6 +422,11 @@ namespace HotelReservation
             {
                 btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
                 btnVoiceAssist.Top = label5.Top - 6;
+                if (btnVoiceLanguage != null)
+                {
+                    btnVoiceLanguage.Left = btnVoiceAssist.Left - btnVoiceLanguage.Width - 10;
+                    btnVoiceLanguage.Top = btnVoiceAssist.Top;
+                }
             }
 
             // 3. Center titles and availability panel
