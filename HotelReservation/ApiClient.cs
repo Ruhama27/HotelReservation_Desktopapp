@@ -141,11 +141,33 @@ namespace HotelReservation
             return Deserialize<List<ApiRoomDto>>(json) ?? new List<ApiRoomDto>();
         }
 
+        public async Task<ApiRoomDto> CreateRoomAsync(string roomNumber, string roomType, decimal nightlyRate, string status)
+        {
+            var body = new { RoomNumber = roomNumber, RoomType = roomType, NightlyRate = nightlyRate, Status = status };
+            var resp = await PostJsonAsync("api/rooms", body).ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not add room."));
+            }
+            return Deserialize<ApiRoomDto>(json);
+        }
+
         public async Task UpdateRoomAsync(int id, string roomType, decimal nightlyRate, string status)
         {
             var body = new { RoomType = roomType, NightlyRate = nightlyRate, Status = status };
             var resp = await PutJsonAsync($"api/rooms/{id}", body).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
+        }
+
+        public async Task DeleteRoomAsync(int id)
+        {
+            var resp = await _httpClient.DeleteAsync($"api/rooms/{id}").ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not remove room."));
+            }
         }
 
         public async Task MakeRoomAvailableAsync(string roomNumber)
@@ -163,11 +185,33 @@ namespace HotelReservation
             return Deserialize<List<ApiServiceDto>>(json) ?? new List<ApiServiceDto>();
         }
 
+        public async Task<ApiServiceDto> CreateServiceAsync(string name, decimal price, bool isAvailable)
+        {
+            var body = new { Name = name, Price = price, IsAvailable = isAvailable };
+            var resp = await PostJsonAsync("api/services", body).ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not add service."));
+            }
+            return Deserialize<ApiServiceDto>(json);
+        }
+
         public async Task UpdateServiceAsync(int id, string name, decimal price, bool isAvailable)
         {
             var body = new { Name = name, Price = price, IsAvailable = isAvailable };
             var resp = await PutJsonAsync($"api/services/{id}", body).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
+        }
+
+        public async Task DeleteServiceAsync(int id)
+        {
+            var resp = await _httpClient.DeleteAsync($"api/services/{id}").ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not remove service."));
+            }
         }
 
         public async Task<List<ApiReservationDto>> GetReservationsAsync()

@@ -19,7 +19,6 @@ namespace HotelReservation
         private Button btnReleaseToBusiness;
         private Label lblCleaningSummary;
         private Button btnManageRooms;
-        private Label lblApiStatus;
 
         public Form4()
         {
@@ -344,12 +343,11 @@ namespace HotelReservation
             btnManageRooms = new Button
             {
                 Text = "Manage Rooms",
-                Location = new Point(28, 555),
-                Size = new Size(225, 38),
+                Size = new Size(Math.Max(140, groupBox1.ClientSize.Width - 48), 40),
                 BackColor = Color.FromArgb(185, 123, 46),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Font = new Font("Georgia", 9f, FontStyle.Bold),
+                Font = new Font("Georgia", 9.5f, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
             btnManageRooms.FlatAppearance.BorderSize = 0;
@@ -362,16 +360,16 @@ namespace HotelReservation
                 RefreshDashboardData();
             };
             groupBox1.Controls.Add(btnManageRooms);
+            groupBox1.Resize += (s, e) => PositionManageRoomsButton();
+            PositionManageRoomsButton();
+        }
 
-            lblApiStatus = new Label
-            {
-                Text = "API: Checking...",
-                Location = new Point(28, 608),
-                Size = new Size(225, 22),
-                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(100, 85, 88)
-            };
-            groupBox1.Controls.Add(lblApiStatus);
+        private void PositionManageRoomsButton()
+        {
+            if (btnManageRooms == null || groupBox1 == null) return;
+            btnManageRooms.Width = Math.Max(140, groupBox1.ClientSize.Width - 48);
+            btnManageRooms.Left = Math.Max(16, (groupBox1.ClientSize.Width - btnManageRooms.Width) / 2);
+            btnManageRooms.Top = label22.Bottom + 32;
         }
 
         private void ApplyRoundedInterface()
@@ -385,6 +383,7 @@ namespace HotelReservation
             ApplyRoundedRegion(groupBox5, 16);
 
             ApplyRoundedRegion(button3, 10);
+            ApplyRoundedRegion(btnManageRooms, 10);
             ApplyRoundedRegion(btnVerifyPayment, 7);
             ApplyRoundedRegion(btnRejectPayment, 7);
             ApplyRoundedRegion(btnCheckOut, 7);
@@ -419,12 +418,7 @@ namespace HotelReservation
 
         private void RefreshDashboardData()
         {
-            bool synced = DataStore.SyncFromApi();
-            if (lblApiStatus != null)
-            {
-                lblApiStatus.Text = synced ? "API: Connected (SQL Server)" : "API: Offline (Local Mode)";
-                lblApiStatus.ForeColor = synced ? Color.FromArgb(34, 139, 34) : Color.FromArgb(178, 34, 34);
-            }
+            DataStore.SyncFromApi();
 
             FilterGrid("");
 
@@ -599,6 +593,8 @@ namespace HotelReservation
 
             groupBox5.Left = panel2.Right + 30;
             groupBox5.Width = availableWidth - panel2.Width - 30;
+
+            PositionManageRoomsButton();
         }
 
         private void NavigateToHome()

@@ -200,6 +200,151 @@ namespace HotelReservation
             }
         }
 
+        public static bool AddRoom(string roomNumber, string roomType, decimal nightlyRate, RoomStatus status, out string message)
+        {
+            if (Rooms.Any(r => r.RoomNumber.Equals(roomNumber.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                message = $"Room #{roomNumber.Trim()} already exists.";
+                return false;
+            }
+
+            try
+            {
+                Task.Run(() => _api.CreateRoomAsync(roomNumber.Trim(), roomType.Trim(), nightlyRate, status.ToString()))
+                    .GetAwaiter().GetResult();
+                IsApiConnected = true;
+                SyncFromApi();
+                message = $"Room #{roomNumber.Trim()} added to SQL Server.";
+                return true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                message = ex.Message;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                IsApiConnected = false;
+                LastApiError = ex.Message;
+                Rooms.Add(new Room
+                {
+                    RoomNumber = roomNumber.Trim(),
+                    RoomType = roomType.Trim(),
+                    NightlyRate = nightlyRate,
+                    Status = status
+                });
+                message = $"Room #{roomNumber.Trim()} added locally (API offline).";
+                return true;
+            }
+        }
+
+        public static bool RemoveRoom(Room room, out string message)
+        {
+            if (room == null)
+            {
+                message = "Please select a room to remove.";
+                return false;
+            }
+
+            if (room.ApiId > 0)
+            {
+                try
+                {
+                    Task.Run(() => _api.DeleteRoomAsync(room.ApiId)).GetAwaiter().GetResult();
+                    IsApiConnected = true;
+                    SyncFromApi();
+                    message = $"Room #{room.RoomNumber} removed.";
+                    return true;
+                }
+                catch (InvalidOperationException ex)
+                {
+                    message = ex.Message;
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    IsApiConnected = false;
+                    LastApiError = ex.Message;
+                }
+            }
+
+            Rooms.Remove(room);
+            message = $"Room #{room.RoomNumber} removed locally.";
+            return true;
+        }
+
+        public static bool AddService(string name, decimal price, bool isAvailable, out string message)
+        {
+            if (Services.Any(s => s.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                message = $"Service '{name.Trim()}' already exists.";
+                return false;
+            }
+
+            try
+            {
+                Task.Run(() => _api.CreateServiceAsync(name.Trim(), price, isAvailable))
+                    .GetAwaiter().GetResult();
+                IsApiConnected = true;
+                SyncFromApi();
+                message = $"Service '{name.Trim()}' added to SQL Server.";
+                return true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                message = ex.Message;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                IsApiConnected = false;
+                LastApiError = ex.Message;
+                Services.Add(new HotelService
+                {
+                    Name = name.Trim(),
+                    Price = price,
+                    IsAvailable = isAvailable
+                });
+                message = $"Service '{name.Trim()}' added locally (API offline).";
+                return true;
+            }
+        }
+
+        public static bool RemoveService(HotelService service, out string message)
+        {
+            if (service == null)
+            {
+                message = "Please select a service to remove.";
+                return false;
+            }
+
+            if (service.ApiId > 0)
+            {
+                try
+                {
+                    Task.Run(() => _api.DeleteServiceAsync(service.ApiId)).GetAwaiter().GetResult();
+                    IsApiConnected = true;
+                    SyncFromApi();
+                    message = $"Service '{service.Name}' removed.";
+                    return true;
+                }
+                catch (InvalidOperationException ex)
+                {
+                    message = ex.Message;
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    IsApiConnected = false;
+                    LastApiError = ex.Message;
+                }
+            }
+
+            Services.Remove(service);
+            message = $"Service '{service.Name}' removed locally.";
+            return true;
+        }
+
         public static Reservation CreateReservation(string guestName, string phone, string roomType, DateTime checkIn, DateTime checkOut, decimal totalPrice, string paymentMethod, string txnCode, List<int> serviceIds)
         {
             try

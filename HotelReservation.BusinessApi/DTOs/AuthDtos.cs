@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HotelReservation.BusinessApi.DTOs
 {
+
+
+    // admin registration
     public class RegisterDto
     {
         [Required, StringLength(50, MinimumLength = 3)]
@@ -20,6 +23,7 @@ namespace HotelReservation.BusinessApi.DTOs
         public string Email { get; set; } = string.Empty;
     }
 
+// admin login
     public class LoginDto
     {
         [Required, StringLength(50, MinimumLength = 3)]
