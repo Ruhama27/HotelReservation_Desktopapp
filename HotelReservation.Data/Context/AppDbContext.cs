@@ -41,18 +41,30 @@ namespace HotelReservation.Data.Context
             // Room & Reservation (One-to-Many)
             modelBuilder.Entity<Room>(entity =>
             {
+                entity.ToTable(t => t.HasCheckConstraint("CK_Room_NightlyRate", "[NightlyRate] >= 0"));
                 entity.Property(r => r.RoomNumber).IsRequired().HasMaxLength(20);
                 entity.HasIndex(r => r.RoomNumber).IsUnique();
                 entity.Property(r => r.RoomType).IsRequired().HasMaxLength(80);
                 entity.Property(r => r.NightlyRate).HasColumnType("decimal(18,2)");
+                entity.Property(r => r.RowVersion).IsRowVersion();
             });
 
             modelBuilder.Entity<Reservation>(entity =>
             {
+                entity.ToTable(t =>
+                {
+                    t.HasCheckConstraint("CK_Reservation_Dates", "[CheckOut] > [CheckIn]");
+                    t.HasCheckConstraint("CK_Reservation_TotalPrice", "[TotalPrice] >= 0");
+                });
+
                 entity.Property(r => r.ReservationCode).IsRequired().HasMaxLength(20);
                 entity.HasIndex(r => r.ReservationCode).IsUnique();
+                entity.HasIndex(r => new { r.RoomId, r.StayStatus, r.CheckIn, r.CheckOut });
                 entity.Property(r => r.TotalPrice).HasColumnType("decimal(18,2)");
+                entity.Property(r => r.PaymentStatus).HasConversion<string>().HasMaxLength(40);
+                entity.Property(r => r.StayStatus).HasConversion<string>().HasMaxLength(30);
                 entity.Property(r => r.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+                entity.Property(r => r.RowVersion).IsRowVersion();
 
                 entity.HasOne(r => r.Room)
                       .WithMany(rm => rm.Reservations)

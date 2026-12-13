@@ -101,8 +101,8 @@ namespace HotelReservation.BusinessApi.Seed
                         TotalPrice = 6400m,
                         PaymentMethod = "CBE",
                         TransactionRef = "FT26305X89",
-                        PaymentStatus = "Paid (Verified)",
-                        StayStatus = "Active"
+                        PaymentStatus = PaymentStatus.Paid,
+                        StayStatus = StayStatus.CheckedIn
                     },
                     new()
                     {
@@ -115,8 +115,8 @@ namespace HotelReservation.BusinessApi.Seed
                         TotalPrice = 4200m,
                         PaymentMethod = "Telebirr",
                         TransactionRef = "TB8923410",
-                        PaymentStatus = "Pending Verification",
-                        StayStatus = "Active"
+                        PaymentStatus = PaymentStatus.PendingVerification,
+                        StayStatus = StayStatus.Booked
                     },
                     new()
                     {
@@ -129,8 +129,8 @@ namespace HotelReservation.BusinessApi.Seed
                         TotalPrice = 22500m,
                         PaymentMethod = "CBE",
                         TransactionRef = "FT26309Y11",
-                        PaymentStatus = "Pending Verification",
-                        StayStatus = "Active",
+                        PaymentStatus = PaymentStatus.PendingVerification,
+                        StayStatus = StayStatus.Booked,
                         ReservationServices = new List<ReservationService>
                         {
                             new() { HotelServiceId = mealService.Id, PriceAtBooking = mealService.Price }

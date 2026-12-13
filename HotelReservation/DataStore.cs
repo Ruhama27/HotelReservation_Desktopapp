@@ -307,16 +307,10 @@ namespace HotelReservation
             var cutoffDate = DateTime.Today.AddDays(-7);
             foreach (var res in Reservations)
             {
-                if (res.StayStatus == "Active" &&
-                    res.PaymentStatus == "Pending Verification" &&
+                if ((res.StayStatus == "Booked" || res.StayStatus == "Active") &&
                     res.CheckIn.Date < cutoffDate)
                 {
-                    res.StayStatus = "Cancelled";
-                    var room = Rooms.FirstOrDefault(r => r.RoomNumber == res.RoomNumber);
-                    if (room != null && room.Status == RoomStatus.Occupied)
-                    {
-                        room.Status = RoomStatus.Available;
-                    }
+                    res.StayStatus = res.PaymentStatus.Contains("Paid") ? "NoShow" : "Cancelled";
                 }
             }
         }
@@ -519,88 +513,60 @@ namespace HotelReservation
             {
                 IsApiConnected = false;
                 LastApiError = ex.Message;
-
-                var assignedRoom = AllocateAvailableRoom(roomType);
-                if (assignedRoom == null) return null;
-
-                var fallback = new Reservation
-                {
-                    GuestName = guestName,
-                    PhoneNumber = phone,
-                    RoomType = assignedRoom.RoomType,
-                    RoomNumber = assignedRoom.RoomNumber,
-                    CheckIn = checkIn,
-                    CheckOut = checkOut,
-                    TotalPrice = totalPrice,
-                    PaymentMethod = paymentMethod,
-                    TransactionRef = txnCode,
-                    PaymentStatus = "Pending Verification",
-                    StayStatus = "Active"
-                };
-                Reservations.Insert(0, fallback);
-                return fallback;
+                throw new InvalidOperationException("Cannot create reservation because the Business API is unreachable. Please ensure HotelReservation.BusinessApi is running.");
             }
         }
 
         public static void VerifyPayment(Reservation reservation)
         {
             if (reservation == null) return;
-            reservation.PaymentStatus = "Paid (Verified)";
-            if (reservation.ApiId > 0)
+            if (reservation.ApiId <= 0)
             {
-                try
-                {
-                    Task.Run(() => _api.VerifyPaymentAsync(reservation.ApiId)).GetAwaiter().GetResult();
-                    IsApiConnected = true;
-                }
-                catch (Exception ex)
-                {
-                    IsApiConnected = false;
-                    LastApiError = ex.Message;
-                }
+                throw new InvalidOperationException("Cannot verify payment without an API reservation ID.");
             }
+
+            Task.Run(() => _api.VerifyPaymentAsync(reservation.ApiId)).GetAwaiter().GetResult();
+            IsApiConnected = true;
+            SyncFromApi();
         }
 
         public static void RejectPayment(Reservation reservation)
         {
             if (reservation == null) return;
-            reservation.PaymentStatus = "Rejected (Unpaid)";
-            if (reservation.ApiId > 0)
+            if (reservation.ApiId <= 0)
             {
-                try
-                {
-                    Task.Run(() => _api.RejectPaymentAsync(reservation.ApiId)).GetAwaiter().GetResult();
-                    IsApiConnected = true;
-                }
-                catch (Exception ex)
-                {
-                    IsApiConnected = false;
-                    LastApiError = ex.Message;
-                }
+                throw new InvalidOperationException("Cannot reject payment without an API reservation ID.");
             }
+
+            Task.Run(() => _api.RejectPaymentAsync(reservation.ApiId)).GetAwaiter().GetResult();
+            IsApiConnected = true;
+            SyncFromApi();
+        }
+
+        public static void CheckInReservation(Reservation reservation)
+        {
+            if (reservation == null) return;
+            if (reservation.ApiId <= 0)
+            {
+                throw new InvalidOperationException("Cannot check in without an API reservation ID.");
+            }
+
+            Task.Run(() => _api.CheckInReservationAsync(reservation.ApiId)).GetAwaiter().GetResult();
+            IsApiConnected = true;
+            SyncFromApi();
         }
 
         public static void DeleteReservation(Reservation reservation)
         {
             if (reservation == null) return;
-            if (reservation.ApiId > 0)
+            if (reservation.ApiId <= 0)
             {
-                try
-                {
-                    Task.Run(() => _api.DeleteReservationAsync(reservation.ApiId)).GetAwaiter().GetResult();
-                    IsApiConnected = true;
-                    SyncFromApi();
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    IsApiConnected = false;
-                    LastApiError = ex.Message;
-                }
+                throw new InvalidOperationException("Cannot cancel reservation without an API reservation ID.");
             }
 
-            Reservations.Remove(reservation);
-            MakeRoomAvailable(reservation.RoomNumber);
+            Task.Run(() => _api.CancelReservationAsync(reservation.ApiId)).GetAwaiter().GetResult();
+            IsApiConnected = true;
+            SyncFromApi();
         }
 
         public static bool SaveRoomAndServiceSettings()
@@ -644,48 +610,29 @@ namespace HotelReservation
 
         public static void CheckOutGuest(string roomNumber)
         {
-            var reservation = Reservations.FirstOrDefault(r => r.RoomNumber == roomNumber && r.StayStatus == "Active");
-            if (reservation != null && reservation.ApiId > 0)
+            var reservation = Reservations.FirstOrDefault(r =>
+                r.RoomNumber == roomNumber &&
+                (r.StayStatus == "CheckedIn" || r.StayStatus == "Active"));
+            if (reservation == null || reservation.ApiId <= 0)
             {
-                try
-                {
-                    Task.Run(() => _api.CheckOutReservationAsync(reservation.ApiId)).GetAwaiter().GetResult();
-                    IsApiConnected = true;
-                    SyncFromApi();
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    IsApiConnected = false;
-                    LastApiError = ex.Message;
-                }
+                throw new InvalidOperationException($"No checked-in reservation found for Room #{roomNumber}.");
             }
 
-            var room = Rooms.FirstOrDefault(r => r.RoomNumber == roomNumber);
-            if (room != null) room.Status = RoomStatus.Cleaning;
-            if (reservation != null) reservation.StayStatus = "Departed";
+            Task.Run(() => _api.CheckOutReservationAsync(reservation.ApiId)).GetAwaiter().GetResult();
+            IsApiConnected = true;
+            SyncFromApi();
         }
 
         public static void MakeRoomAvailable(string roomNumber)
         {
-            if (!string.IsNullOrWhiteSpace(roomNumber))
+            if (string.IsNullOrWhiteSpace(roomNumber))
             {
-                try
-                {
-                    Task.Run(() => _api.MakeRoomAvailableAsync(roomNumber)).GetAwaiter().GetResult();
-                    IsApiConnected = true;
-                    SyncFromApi();
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    IsApiConnected = false;
-                    LastApiError = ex.Message;
-                }
+                throw new InvalidOperationException("Room number is required.");
             }
 
-            var room = Rooms.FirstOrDefault(r => r.RoomNumber == roomNumber);
-            if (room != null) room.Status = RoomStatus.Available;
+            Task.Run(() => _api.MakeRoomAvailableAsync(roomNumber)).GetAwaiter().GetResult();
+            IsApiConnected = true;
+            SyncFromApi();
         }
     }
 }

@@ -109,10 +109,28 @@ namespace HotelReservation.BusinessApi.Services
                 return (false, $"Room #{roomNumber} not found.");
             }
 
+            if (room.Status == RoomStatus.Occupied)
+            {
+                return (false, $"Room #{room.RoomNumber} is currently Occupied and cannot be marked Available.");
+            }
+
+            if (room.Status != RoomStatus.Cleaning)
+            {
+                return (false, $"Only rooms in Cleaning status can be marked Available (Room #{room.RoomNumber} is {room.Status}).");
+            }
+
+            bool hasActiveCheckIn = await _context.Reservations
+                .AnyAsync(r => r.RoomId == room.Id && r.StayStatus == StayStatus.CheckedIn);
+
+            if (hasActiveCheckIn)
+            {
+                return (false, $"Room #{room.RoomNumber} has an active checked-in guest and cannot be marked Available.");
+            }
+
             room.Status = RoomStatus.Available;
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation("Room #{RoomNumber} marked Available.", room.RoomNumber);
+            _logger.LogInformation("Room #{RoomNumber} marked Available after cleaning.", room.RoomNumber);
             return (true, $"Room #{room.RoomNumber} is now Available.");
         }
 

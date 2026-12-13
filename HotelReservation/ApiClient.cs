@@ -214,7 +214,11 @@ namespace HotelReservation
         {
             var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/rooms/{Uri.EscapeDataString(roomNumber)}/available");
             var resp = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not mark room as available."));
+            }
         }
 
         public async Task<List<ApiServiceDto>> GetServicesAsync()
@@ -290,27 +294,65 @@ namespace HotelReservation
         {
             var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/reservations/{id}/verify-payment");
             var resp = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not verify payment."));
+            }
         }
 
         public async Task RejectPaymentAsync(int id)
         {
             var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/reservations/{id}/reject-payment");
             var resp = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not reject payment."));
+            }
+        }
+
+        public async Task CheckInReservationAsync(int id)
+        {
+            var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/reservations/{id}/checkin");
+            var resp = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not check in guest."));
+            }
         }
 
         public async Task CheckOutReservationAsync(int id)
         {
             var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/reservations/{id}/checkout");
             var resp = await _httpClient.SendAsync(req).ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not check out guest."));
+            }
+        }
+
+        public async Task CancelReservationAsync(int id)
+        {
+            var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"api/reservations/{id}/cancel");
+            var resp = await _httpClient.SendAsync(req).ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not cancel reservation."));
+            }
         }
 
         public async Task DeleteReservationAsync(int id)
         {
             var resp = await _httpClient.DeleteAsync($"api/reservations/{id}").ConfigureAwait(false);
-            resp.EnsureSuccessStatusCode();
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not cancel/delete reservation."));
+            }
         }
 
         private static async Task<HttpResponseMessage> PostJsonAsync(string url, object payload)

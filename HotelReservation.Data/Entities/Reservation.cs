@@ -3,6 +3,22 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HotelReservation.Data.Entities
 {
+    public enum PaymentStatus
+    {
+        PendingVerification = 0,
+        Paid = 1,
+        Rejected = 2
+    }
+
+    public enum StayStatus
+    {
+        Booked = 0,
+        CheckedIn = 1,
+        CheckedOut = 2,
+        Cancelled = 3,
+        NoShow = 4
+    }
+
     public class Reservation
     {
         [Key]
@@ -39,14 +55,15 @@ namespace HotelReservation.Data.Entities
         public string TransactionRef { get; set; } = "N/A";
 
         [Required]
-        [MaxLength(40)]
-        public string PaymentStatus { get; set; } = "Pending Verification";
+        public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.PendingVerification;
 
         [Required]
-        [MaxLength(30)]
-        public string StayStatus { get; set; } = "Active";
+        public StayStatus StayStatus { get; set; } = StayStatus.Booked;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [Timestamp]
+        public byte[]? RowVersion { get; set; }
 
         // Many-to-Many relationship via bridge entity ReservationService
         public ICollection<ReservationService> ReservationServices { get; set; } = new List<ReservationService>();

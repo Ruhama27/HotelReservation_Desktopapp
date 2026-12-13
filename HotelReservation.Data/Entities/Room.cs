@@ -29,6 +29,9 @@ namespace HotelReservation.Data.Entities
 
         public RoomStatus Status { get; set; } = RoomStatus.Available;
 
+        [Timestamp]
+        public byte[]? RowVersion { get; set; }
+
         // One-to-Many relationship: Room -> Reservations
         public ICollection<Reservation> Reservations { get; set; } = new List<Reservation>();
     }

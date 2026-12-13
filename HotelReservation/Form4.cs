@@ -12,6 +12,7 @@ namespace HotelReservation
         private TextBox txtSearch;
         private Button btnVerifyPayment;
         private Button btnRejectPayment;
+        private Button btnCheckIn;
         private Button btnCheckOut;
         private Button btnDelete;
 
@@ -94,12 +95,28 @@ namespace HotelReservation
             btnRejectPayment.Click += BtnRejectPayment_Click;
             panel2.Controls.Add(btnRejectPayment);
 
+            // Check In Action Button
+            btnCheckIn = new Button
+            {
+                Text = "Check In",
+                Location = new Point(458, 70),
+                Size = new Size(85, 32),
+                BackColor = Color.FromArgb(61, 42, 48),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Georgia", 8.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnCheckIn.FlatAppearance.BorderSize = 0;
+            btnCheckIn.Click += BtnCheckIn_Click;
+            panel2.Controls.Add(btnCheckIn);
+
             // Check Out Action Button
             btnCheckOut = new Button
             {
                 Text = "Check Out",
-                Location = new Point(458, 70),
-                Size = new Size(100, 32),
+                Location = new Point(549, 70),
+                Size = new Size(92, 32),
                 BackColor = Color.FromArgb(185, 123, 46),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
@@ -110,12 +127,12 @@ namespace HotelReservation
             btnCheckOut.Click += BtnCheckOut_Click;
             panel2.Controls.Add(btnCheckOut);
 
-            // Delete Record Button
+            // Cancel Reservation Button
             btnDelete = new Button
             {
-                Text = "Delete",
-                Location = new Point(565, 70),
-                Size = new Size(75, 32),
+                Text = "Cancel",
+                Location = new Point(647, 70),
+                Size = new Size(72, 32),
                 BackColor = Color.FromArgb(122, 31, 62),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
@@ -250,14 +267,21 @@ namespace HotelReservation
 
             if (confirm == DialogResult.Yes)
             {
-                var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.TransactionRef == txnRef);
-                if (match != null)
+                try
                 {
-                    DataStore.VerifyPayment(match);
-                }
+                    var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.TransactionRef == txnRef);
+                    if (match != null)
+                    {
+                        DataStore.VerifyPayment(match);
+                    }
 
-                MessageBox.Show($"Payment approved successfully for {guest}!", "Payment Verified", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                RefreshDashboardData();
+                    MessageBox.Show($"Payment approved successfully for {guest}!", "Payment Verified", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    RefreshDashboardData();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Verification Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
         }
 
@@ -281,12 +305,19 @@ namespace HotelReservation
 
             if (confirm == DialogResult.Yes)
             {
-                var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.TransactionRef == txnRef);
-                if (match != null)
+                try
                 {
-                    DataStore.RejectPayment(match);
+                    var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.TransactionRef == txnRef);
+                    if (match != null)
+                    {
+                        DataStore.RejectPayment(match);
+                    }
+                    RefreshDashboardData();
                 }
-                RefreshDashboardData();
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Reject Payment Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
         }
 
@@ -410,6 +441,7 @@ namespace HotelReservation
             ApplyRoundedRegion(btnBack, 10);
             ApplyRoundedRegion(btnVerifyPayment, 7);
             ApplyRoundedRegion(btnRejectPayment, 7);
+            ApplyRoundedRegion(btnCheckIn, 7);
             ApplyRoundedRegion(btnCheckOut, 7);
             ApplyRoundedRegion(btnDelete, 7);
             ApplyRoundedRegion(btnReleaseToBusiness, 7);
@@ -449,7 +481,7 @@ namespace HotelReservation
             int occupiedCount = DataStore.Rooms.Count(r => r.Status == RoomStatus.Occupied);
             label36.Text = $"{occupiedCount} of {DataStore.TotalRooms}";
 
-            int arrivesToday = DataStore.Reservations.Count(r => r.CheckIn.Date == DateTime.Today && r.StayStatus == "Active");
+            int arrivesToday = DataStore.Reservations.Count(r => r.CheckIn.Date == DateTime.Today && (r.StayStatus == "Booked" || r.StayStatus == "Active"));
             label37.Text = arrivesToday.ToString();
 
             int departsToday = DataStore.Reservations.Count(r => r.CheckOut.Date == DateTime.Today);
@@ -507,6 +539,40 @@ namespace HotelReservation
             }
         }
 
+        private void BtnCheckIn_Click(object sender, EventArgs e)
+        {
+            if (gridArrivals.SelectedRows.Count == 0)
+            {
+                MessageBox.Show("Please select a booked guest from the table to check in.", "Select Guest", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            int index = gridArrivals.SelectedRows[0].Index;
+            string roomNum = gridArrivals.Rows[index].Cells["Room"].Value?.ToString();
+            string guest = gridArrivals.Rows[index].Cells["Guest"].Value?.ToString();
+            string txnRef = gridArrivals.Rows[index].Cells["TxnRef"].Value?.ToString();
+
+            DialogResult res = MessageBox.Show($"Check in '{guest}' into Room {roomNum}?", "Confirm Check-In", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (res == DialogResult.Yes)
+            {
+                try
+                {
+                    var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.RoomNumber == roomNum && r.TransactionRef == txnRef)
+                                ?? DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.RoomNumber == roomNum);
+                    if (match != null)
+                    {
+                        DataStore.CheckInReservation(match);
+                    }
+                    MessageBox.Show($"Guest '{guest}' checked into Room {roomNum}.", "Checked In", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    RefreshDashboardData();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Check-In Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
         private void BtnCheckOut_Click(object sender, EventArgs e)
         {
             if (gridArrivals.SelectedRows.Count == 0)
@@ -520,7 +586,7 @@ namespace HotelReservation
             string guest = gridArrivals.Rows[index].Cells["Guest"].Value?.ToString();
             string status = gridArrivals.Rows[index].Cells["StayStatus"].Value?.ToString();
 
-            if (status == "Departed")
+            if (status == "CheckedOut" || status == "Departed")
             {
                 MessageBox.Show($"Guest '{guest}' has already checked out.", "Notice", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
@@ -529,9 +595,16 @@ namespace HotelReservation
             DialogResult res = MessageBox.Show($"Check out '{guest}' from Room {roomNum}?\nThe room will be placed in 'Cleaning' status.", "Confirm Check-Out", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (res == DialogResult.Yes)
             {
-                DataStore.CheckOutGuest(roomNum);
-                MessageBox.Show($"Guest checked out. Room {roomNum} is now being cleaned.", "Room in Cleaning", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                RefreshDashboardData();
+                try
+                {
+                    DataStore.CheckOutGuest(roomNum);
+                    MessageBox.Show($"Guest checked out. Room {roomNum} is now being cleaned.", "Room in Cleaning", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    RefreshDashboardData();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Check-Out Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
         }
 
@@ -541,17 +614,23 @@ namespace HotelReservation
             if (string.IsNullOrEmpty(selectedText) || selectedText.StartsWith("No rooms")) return;
 
             string roomNum = selectedText.Split(' ')[1];
-            DataStore.MakeRoomAvailable(roomNum);
-
-            MessageBox.Show($"Room #{roomNum} has been inspected and returned back to Available business!", "Room Available", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            RefreshDashboardData();
+            try
+            {
+                DataStore.MakeRoomAvailable(roomNum);
+                MessageBox.Show($"Room #{roomNum} has been inspected and returned back to Available business!", "Room Available", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                RefreshDashboardData();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Room Release Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void BtnDelete_Click(object sender, EventArgs e)
         {
             if (gridArrivals.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select a reservation record to delete.", "Select Row", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Please select a reservation record to cancel.", "Select Row", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -559,15 +638,22 @@ namespace HotelReservation
             string guest = gridArrivals.Rows[index].Cells["Guest"].Value?.ToString();
             string roomNum = gridArrivals.Rows[index].Cells["Room"].Value?.ToString();
 
-            DialogResult res = MessageBox.Show($"Delete reservation record for '{guest}'?", "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            DialogResult res = MessageBox.Show($"Cancel reservation for '{guest}'?", "Confirm Cancel", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (res == DialogResult.Yes)
             {
-                var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.RoomNumber == roomNum);
-                if (match != null)
+                try
                 {
-                    DataStore.DeleteReservation(match);
+                    var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.RoomNumber == roomNum);
+                    if (match != null)
+                    {
+                        DataStore.DeleteReservation(match);
+                    }
+                    RefreshDashboardData();
                 }
-                RefreshDashboardData();
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Cancellation Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
         }
 

@@ -62,7 +62,9 @@ namespace HotelReservation.BusinessApi.Controllers
             var (success, message, data) = await _reservationService.VerifyPaymentAsync(id);
             if (!success)
             {
-                return NotFound(new { message });
+                return message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(new { message })
+                    : BadRequest(new { message });
             }
             return Ok(data);
         }
@@ -73,7 +75,22 @@ namespace HotelReservation.BusinessApi.Controllers
             var (success, message, data) = await _reservationService.RejectPaymentAsync(id);
             if (!success)
             {
-                return NotFound(new { message });
+                return message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(new { message })
+                    : BadRequest(new { message });
+            }
+            return Ok(data);
+        }
+
+        [HttpPatch("{id:int}/checkin")]
+        public async Task<ActionResult<ReservationDto>> CheckIn(int id)
+        {
+            var (success, message, data) = await _reservationService.CheckInAsync(id);
+            if (!success)
+            {
+                return message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(new { message })
+                    : BadRequest(new { message });
             }
             return Ok(data);
         }
@@ -84,7 +101,22 @@ namespace HotelReservation.BusinessApi.Controllers
             var (success, message, data) = await _reservationService.CheckOutAsync(id);
             if (!success)
             {
-                return NotFound(new { message });
+                return message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(new { message })
+                    : BadRequest(new { message });
+            }
+            return Ok(data);
+        }
+
+        [HttpPatch("{id:int}/cancel")]
+        public async Task<ActionResult<ReservationDto>> Cancel(int id)
+        {
+            var (success, message, data) = await _reservationService.CancelAsync(id);
+            if (!success)
+            {
+                return message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(new { message })
+                    : BadRequest(new { message });
             }
             return Ok(data);
         }
@@ -95,7 +127,9 @@ namespace HotelReservation.BusinessApi.Controllers
             var (success, message) = await _reservationService.DeleteAsync(id);
             if (!success)
             {
-                return NotFound(new { message });
+                return message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(new { message })
+                    : BadRequest(new { message });
             }
             return Ok(new { success = true, message });
         }

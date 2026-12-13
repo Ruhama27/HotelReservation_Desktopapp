@@ -58,7 +58,9 @@ namespace HotelReservation.BusinessApi.Controllers
             var (success, message) = await _roomService.MakeAvailableByNumberAsync(roomNumber);
             if (!success)
             {
-                return NotFound(new { message });
+                return message.Contains("not found", StringComparison.OrdinalIgnoreCase)
+                    ? NotFound(new { message })
+                    : BadRequest(new { message });
             }
             return Ok(new { success = true, message });
         }
