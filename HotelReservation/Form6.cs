@@ -22,43 +22,6 @@ namespace HotelReservation
             AutoScroll = false;
             Text = "Room & Service Management";
             BuildManagementTables();
-            SetupHeaderNavigation();
-        }
-
-        private void SetupHeaderNavigation()
-        {
-            label5.Cursor = Cursors.Hand;
-            label6.Cursor = Cursors.Hand;
-            label7.Cursor = Cursors.Hand;
-
-            label5.Click += (s, e) => NavigateTo(new Home());
-            label7.Click += (s, e) => NavigateTo(new Form2());
-            label6.Click += (s, e) => NavigateTo(new Form3());
-
-            groupBox2.Resize += (s, e) => ArrangeHeaderNavigation();
-            ArrangeHeaderNavigation();
-        }
-
-        private void ArrangeHeaderNavigation()
-        {
-            int rightMargin = groupBox2.ClientSize.Width - 40;
-            int spacing = 28;
-            int centerY = (groupBox2.ClientSize.Height - label5.Height) / 2;
-
-            label6.Top = centerY;
-            label7.Top = centerY;
-            label5.Top = centerY;
-
-            label6.Left = rightMargin - label6.Width;
-            label7.Left = label6.Left - label7.Width - spacing;
-            label5.Left = label7.Left - label5.Width - spacing;
-        }
-
-        private void NavigateTo(Form nextForm)
-        {
-            Hide();
-            nextForm.FormClosed += (s, e) => Close();
-            nextForm.Show();
         }
 
         private void BuildManagementTables()
@@ -94,6 +57,7 @@ namespace HotelReservation
             roomsGrid.Columns.Add("RoomNumber", "Room #");
             roomsGrid.Columns["RoomNumber"].ReadOnly = true;
             roomsGrid.Columns.Add("RoomType", "Room Type");
+            roomsGrid.Columns.Add("NumberOfBeds", "Number of Beds");
             roomsGrid.Columns.Add("NightlyRate", "Nightly Price (ETB)");
             roomsGrid.Columns.Add(new DataGridViewComboBoxColumn
             {
@@ -219,7 +183,7 @@ namespace HotelReservation
 
             foreach (Room room in DataStore.Rooms)
             {
-                int idx = roomsGrid.Rows.Add(room.RoomNumber, room.RoomType, room.NightlyRate, room.Status.ToString());
+                int idx = roomsGrid.Rows.Add(room.RoomNumber, room.RoomType, room.NumberOfBeds, room.NightlyRate, room.Status.ToString());
                 roomsGrid.Rows[idx].Tag = room;
             }
 
@@ -236,7 +200,7 @@ namespace HotelReservation
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
-                if (DataStore.AddRoom(dlg.RoomNumber, dlg.RoomType, dlg.NightlyRate, dlg.Status, out string message))
+                if (DataStore.AddRoom(dlg.RoomNumber, dlg.RoomType, dlg.NightlyRate, dlg.Status, out string message, dlg.NumberOfBeds))
                 {
                     LoadTables();
                     MessageBox.Show(message, "Room Added", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -331,7 +295,7 @@ namespace HotelReservation
             roomsGrid.EndEdit();
             servicesGrid.EndEdit();
 
-            if (!ValidatePrices(roomsGrid, "NightlyRate") || !ValidatePrices(servicesGrid, "Price"))
+            if (!ValidateBedCounts(roomsGrid, "NumberOfBeds") || !ValidatePrices(roomsGrid, "NightlyRate") || !ValidatePrices(servicesGrid, "Price"))
                 return;
 
             foreach (DataGridViewRow row in roomsGrid.Rows)
@@ -339,6 +303,7 @@ namespace HotelReservation
                 Room room = row.Tag as Room ?? DataStore.Rooms.FirstOrDefault(r => r.RoomNumber == Convert.ToString(row.Cells["RoomNumber"].Value));
                 if (room == null) continue;
                 room.RoomType = Convert.ToString(row.Cells["RoomType"].Value)?.Trim() ?? room.RoomType;
+                room.NumberOfBeds = Convert.ToInt32(row.Cells["NumberOfBeds"].Value);
                 room.NightlyRate = Convert.ToDecimal(row.Cells["NightlyRate"].Value);
                 room.Status = (RoomStatus)Enum.Parse(typeof(RoomStatus), Convert.ToString(row.Cells["Status"].Value));
             }
@@ -361,6 +326,22 @@ namespace HotelReservation
                 ? "Room and service settings saved to SQL Server via API."
                 : "API offline: settings saved locally in memory.";
             MessageBox.Show(note, "Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private bool ValidateBedCounts(DataGridView grid, string columnName)
+        {
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                int beds;
+                if (!int.TryParse(Convert.ToString(row.Cells[columnName].Value), out beds) || beds < 1)
+                {
+                    MessageBox.Show("Number of beds must be a whole number of at least 1.", "Invalid Bed Count", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    grid.CurrentCell = row.Cells[columnName];
+                    grid.BeginEdit(true);
+                    return false;
+                }
+            }
+            return true;
         }
 
         private bool ValidatePrices(DataGridView grid, string columnName)
@@ -434,11 +415,13 @@ namespace HotelReservation
         {
             private readonly TextBox txtRoomNumber;
             private readonly ComboBox cmbRoomType;
+            private readonly NumericUpDown numBeds;
             private readonly TextBox txtRate;
             private readonly ComboBox cmbStatus;
 
             public string RoomNumber => txtRoomNumber.Text.Trim();
             public string RoomType => cmbRoomType.Text.Trim();
+            public int NumberOfBeds => (int)numBeds.Value;
             public decimal NightlyRate { get; private set; }
             public RoomStatus Status { get; private set; } = RoomStatus.Available;
 
@@ -450,7 +433,7 @@ namespace HotelReservation
                 MaximizeBox = false;
                 MinimizeBox = false;
                 ShowInTaskbar = false;
-                ClientSize = new Size(420, 310);
+                ClientSize = new Size(420, 352);
                 BackColor = Color.FromArgb(247, 243, 240);
                 Font = new Font("Segoe UI", 9.5f);
 
@@ -462,24 +445,32 @@ namespace HotelReservation
                 Label lblType = new Label { Text = "Room Type", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(35, 118) };
                 cmbRoomType = new ComboBox { Location = new Point(165, 114), Size = new Size(210, 26), DropDownStyle = ComboBoxStyle.DropDown };
                 cmbRoomType.Items.AddRange(new object[] { "Standard Room", "Deluxe Room", "Family Suite", "Executive Suite", "Presidential Suite" });
+
+                Label lblBeds = new Label { Text = "Number of Beds", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(35, 160) };
+                numBeds = new NumericUpDown { Location = new Point(165, 156), Size = new Size(210, 26), Minimum = 1, Maximum = 10, Value = 1 };
+
+                cmbRoomType.SelectedIndexChanged += (s, e) =>
+                {
+                    numBeds.Value = DataStore.GetDefaultBedsForRoomType(cmbRoomType.Text);
+                };
                 cmbRoomType.SelectedIndex = 0;
 
-                Label lblRate = new Label { Text = "Nightly Rate", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(35, 160) };
-                txtRate = new TextBox { Location = new Point(165, 156), Size = new Size(210, 26), Text = "3200" };
+                Label lblRate = new Label { Text = "Nightly Rate", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(35, 202) };
+                txtRate = new TextBox { Location = new Point(165, 198), Size = new Size(210, 26), Text = "3200" };
 
-                Label lblStatus = new Label { Text = "Status", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(35, 202) };
-                cmbStatus = new ComboBox { Location = new Point(165, 198), Size = new Size(210, 26), DropDownStyle = ComboBoxStyle.DropDownList };
+                Label lblStatus = new Label { Text = "Status", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(35, 244) };
+                cmbStatus = new ComboBox { Location = new Point(165, 240), Size = new Size(210, 26), DropDownStyle = ComboBoxStyle.DropDownList };
                 cmbStatus.Items.AddRange(Enum.GetNames(typeof(RoomStatus)));
                 cmbStatus.SelectedIndex = 0;
 
-                Button btnSave = new Button { Text = "Add Room", Location = new Point(165, 248), Size = new Size(100, 36), BackColor = Color.FromArgb(122, 31, 62), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Georgia", 9.5f, FontStyle.Bold), Cursor = Cursors.Hand };
+                Button btnSave = new Button { Text = "Add Room", Location = new Point(165, 290), Size = new Size(100, 36), BackColor = Color.FromArgb(122, 31, 62), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Georgia", 9.5f, FontStyle.Bold), Cursor = Cursors.Hand };
                 btnSave.FlatAppearance.BorderSize = 0;
                 btnSave.Click += Save_Click;
 
-                Button btnCancel = new Button { Text = "Cancel", Location = new Point(275, 248), Size = new Size(100, 36), BackColor = Color.White, ForeColor = Color.FromArgb(61, 42, 48), FlatStyle = FlatStyle.Flat, Font = new Font("Georgia", 9.5f, FontStyle.Bold), Cursor = Cursors.Hand, DialogResult = DialogResult.Cancel };
+                Button btnCancel = new Button { Text = "Cancel", Location = new Point(275, 290), Size = new Size(100, 36), BackColor = Color.White, ForeColor = Color.FromArgb(61, 42, 48), FlatStyle = FlatStyle.Flat, Font = new Font("Georgia", 9.5f, FontStyle.Bold), Cursor = Cursors.Hand, DialogResult = DialogResult.Cancel };
                 btnCancel.FlatAppearance.BorderColor = Color.FromArgb(185, 123, 46);
 
-                Controls.AddRange(new Control[] { title, lblNum, txtRoomNumber, lblType, cmbRoomType, lblRate, txtRate, lblStatus, cmbStatus, btnSave, btnCancel });
+                Controls.AddRange(new Control[] { title, lblNum, txtRoomNumber, lblType, cmbRoomType, lblBeds, numBeds, lblRate, txtRate, lblStatus, cmbStatus, btnSave, btnCancel });
                 AcceptButton = btnSave;
                 CancelButton = btnCancel;
             }

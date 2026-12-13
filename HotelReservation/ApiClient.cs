@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -15,6 +16,16 @@ namespace HotelReservation
         public string Message { get; set; }
         public string Username { get; set; }
         public string Role { get; set; }
+    }
+
+    public class ApiUserDto
+    {
+        public int Id { get; set; }
+        public string Username { get; set; }
+        public string Role { get; set; }
+        public string FullName { get; set; }
+        public string Email { get; set; }
+        public string PhoneNumber { get; set; }
     }
 
     public class ApiRoomDto
@@ -133,6 +144,35 @@ namespace HotelReservation
             return Deserialize<ApiAuthResponse>(json);
         }
 
+        public async Task<ApiUserDto> GetUserProfileAsync(string username)
+        {
+            var resp = await _httpClient.GetAsync($"api/users/{Uri.EscapeDataString(username)}").ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not load profile."));
+            }
+            return Deserialize<ApiUserDto>(json);
+        }
+
+        public async Task<ApiUserDto> UpdateUserProfileAsync(string username, string fullName, string phoneNumber, string email)
+        {
+            var body = new
+            {
+                Username = username,
+                FullName = fullName,
+                PhoneNumber = phoneNumber,
+                Email = email
+            };
+            var resp = await PutJsonAsync("api/users/profile", body).ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not update profile."));
+            }
+            return Deserialize<ApiUserDto>(json);
+        }
+
         public async Task<List<ApiRoomDto>> GetRoomsAsync()
         {
             var resp = await _httpClient.GetAsync("api/rooms").ConfigureAwait(false);
@@ -224,7 +264,20 @@ namespace HotelReservation
 
         public async Task<ApiReservationDto> CreateReservationAsync(ApiCreateReservationRequest request)
         {
-            var resp = await PostJsonAsync("api/reservations", request).ConfigureAwait(false);
+            // JavaScriptSerializer writes DateTime as /Date(...)/ which ASP.NET Core System.Text.Json rejects;
+            // send ISO-8601 strings so model binding parses CheckIn/CheckOut reliably.
+            var payload = new
+            {
+                request.GuestName,
+                request.PhoneNumber,
+                request.RoomType,
+                CheckIn = request.CheckIn.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+                CheckOut = request.CheckOut.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+                request.PaymentMethod,
+                request.TransactionRef,
+                ServiceIds = request.ServiceIds ?? new List<int>()
+            };
+            var resp = await PostJsonAsync("api/reservations", payload).ConfigureAwait(false);
             string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
             {
@@ -285,9 +338,34 @@ namespace HotelReservation
             try
             {
                 var dict = _json.Deserialize<Dictionary<string, object>>(json);
-                if (dict != null && dict.TryGetValue("message", out object msg) && msg != null)
+                if (dict != null)
                 {
-                    return msg.ToString();
+                    if (dict.TryGetValue("message", out object msg) && msg != null)
+                    {
+                        return msg.ToString();
+                    }
+
+                    if (dict.TryGetValue("errors", out object errorsObj) && errorsObj is Dictionary<string, object> errors)
+                    {
+                        foreach (var entry in errors.Values)
+                        {
+                            if (entry is System.Collections.IEnumerable list)
+                            {
+                                foreach (var item in list)
+                                {
+                                    if (item != null && !string.IsNullOrWhiteSpace(item.ToString()))
+                                    {
+                                        return item.ToString();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (dict.TryGetValue("title", out object title) && title != null)
+                    {
+                        return title.ToString();
+                    }
                 }
             }
             catch

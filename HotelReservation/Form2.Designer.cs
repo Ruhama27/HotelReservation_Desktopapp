@@ -299,19 +299,6 @@
             label30.TabIndex = 0;
             label30.Text = "+251 91 234 5678";
             // 
-            // groupBox1
-            // 
-            this.groupBox1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(122)))), ((int)(((byte)(31)))), ((int)(((byte)(62)))));
-            this.groupBox1.Controls.Add(label10);
-            this.groupBox1.Controls.Add(label9);
-            this.groupBox1.Controls.Add(label8);
-            this.groupBox1.Dock = System.Windows.Forms.DockStyle.Top;
-            this.groupBox1.Location = new System.Drawing.Point(0, 0);
-            this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(1592, 53);
-            this.groupBox1.TabIndex = 1;
-            this.groupBox1.TabStop = false;
-            // 
             // label10
             // 
             label10.AutoSize = true;
@@ -345,6 +332,19 @@
             label8.TabIndex = 0;
             label8.Text = "+251 91 234 5678";
             // 
+            // groupBox1
+            // 
+            this.groupBox1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(122)))), ((int)(((byte)(31)))), ((int)(((byte)(62)))));
+            this.groupBox1.Controls.Add(label10);
+            this.groupBox1.Controls.Add(label9);
+            this.groupBox1.Controls.Add(label8);
+            this.groupBox1.Dock = System.Windows.Forms.DockStyle.Top;
+            this.groupBox1.Location = new System.Drawing.Point(0, 0);
+            this.groupBox1.Name = "groupBox1";
+            this.groupBox1.Size = new System.Drawing.Size(1626, 53);
+            this.groupBox1.TabIndex = 1;
+            this.groupBox1.TabStop = false;
+            // 
             // groupBox2
             // 
             this.groupBox2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(247)))), ((int)(((byte)(243)))), ((int)(((byte)(240)))));
@@ -357,7 +357,7 @@
             this.groupBox2.Dock = System.Windows.Forms.DockStyle.Top;
             this.groupBox2.Location = new System.Drawing.Point(0, 53);
             this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(1592, 122);
+            this.groupBox2.Size = new System.Drawing.Size(1626, 122);
             this.groupBox2.TabIndex = 9;
             this.groupBox2.TabStop = false;
             // 
@@ -436,7 +436,7 @@
             this.groupBox3.Dock = System.Windows.Forms.DockStyle.Top;
             this.groupBox3.Location = new System.Drawing.Point(0, 175);
             this.groupBox3.Name = "groupBox3";
-            this.groupBox3.Size = new System.Drawing.Size(1592, 229);
+            this.groupBox3.Size = new System.Drawing.Size(1626, 229);
             this.groupBox3.TabIndex = 10;
             this.groupBox3.TabStop = false;
             // 
@@ -591,11 +591,11 @@
             this.label14.AutoSize = true;
             this.label14.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label14.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label14.Location = new System.Drawing.Point(174, 54);
+            this.label14.Location = new System.Drawing.Point(120, 54);
             this.label14.Name = "label14";
-            this.label14.Size = new System.Drawing.Size(42, 17);
+            this.label14.Size = new System.Drawing.Size(108, 17);
             this.label14.TabIndex = 42;
-            this.label14.Text = "32ms";
+            this.label14.Text = "Standard Room";
             // 
             // label13
             // 
@@ -696,11 +696,12 @@
             this.label16.AutoSize = true;
             this.label16.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label16.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label16.Location = new System.Drawing.Point(174, 54);
+            this.label16.Location = new System.Drawing.Point(120, 54);
             this.label16.Name = "label16";
-            this.label16.Size = new System.Drawing.Size(42, 17);
+            this.label16.Size = new System.Drawing.Size(108, 17);
             this.label16.TabIndex = 42;
-            this.label16.Text = "32ms";
+            this.label16.Text = "Standard Room";
+            this.label16.Click += new System.EventHandler(this.label16_Click);
             // 
             // label20
             // 
@@ -784,9 +785,9 @@
             this.label18.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label18.Location = new System.Drawing.Point(174, 54);
             this.label18.Name = "label18";
-            this.label18.Size = new System.Drawing.Size(42, 17);
+            this.label18.Size = new System.Drawing.Size(44, 17);
             this.label18.TabIndex = 42;
-            this.label18.Text = "42ms";
+            this.label18.Text = "Delux";
             // 
             // label21
             // 
@@ -868,11 +869,11 @@
             this.label23.AutoSize = true;
             this.label23.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label23.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label23.Location = new System.Drawing.Point(174, 54);
+            this.label23.Location = new System.Drawing.Point(120, 54);
             this.label23.Name = "label23";
-            this.label23.Size = new System.Drawing.Size(42, 17);
+            this.label23.Size = new System.Drawing.Size(108, 17);
             this.label23.TabIndex = 42;
-            this.label23.Text = "42ms";
+            this.label23.Text = "Standard Room";
             // 
             // label24
             // 
@@ -954,11 +955,11 @@
             this.label26.AutoSize = true;
             this.label26.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label26.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label26.Location = new System.Drawing.Point(174, 54);
+            this.label26.Location = new System.Drawing.Point(120, 54);
             this.label26.Name = "label26";
-            this.label26.Size = new System.Drawing.Size(42, 17);
+            this.label26.Size = new System.Drawing.Size(108, 17);
             this.label26.TabIndex = 42;
-            this.label26.Text = "32ms";
+            this.label26.Text = "Standard Room";
             // 
             // label27
             // 
@@ -990,7 +991,7 @@
             this.groupBox16.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.groupBox16.Location = new System.Drawing.Point(0, 2416);
             this.groupBox16.Name = "groupBox16";
-            this.groupBox16.Size = new System.Drawing.Size(1592, 53);
+            this.groupBox16.Size = new System.Drawing.Size(1626, 53);
             this.groupBox16.TabIndex = 60;
             this.groupBox16.TabStop = false;
             // 
@@ -1055,9 +1056,9 @@
             this.label32.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label32.Location = new System.Drawing.Point(174, 54);
             this.label32.Name = "label32";
-            this.label32.Size = new System.Drawing.Size(42, 17);
+            this.label32.Size = new System.Drawing.Size(44, 17);
             this.label32.TabIndex = 42;
-            this.label32.Text = "62ms";
+            this.label32.Text = "Delux";
             // 
             // label33
             // 
@@ -1066,9 +1067,9 @@
             this.label33.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label33.Location = new System.Drawing.Point(6, 54);
             this.label33.Name = "label33";
-            this.label33.Size = new System.Drawing.Size(42, 17);
+            this.label33.Size = new System.Drawing.Size(41, 17);
             this.label33.TabIndex = 41;
-            this.label33.Text = "2 bed";
+            this.label33.Text = "1 bed";
             // 
             // groupBox15
             // 
@@ -1139,11 +1140,11 @@
             this.label35.AutoSize = true;
             this.label35.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label35.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label35.Location = new System.Drawing.Point(174, 54);
+            this.label35.Location = new System.Drawing.Point(126, 54);
             this.label35.Name = "label35";
-            this.label35.Size = new System.Drawing.Size(42, 17);
+            this.label35.Size = new System.Drawing.Size(108, 17);
             this.label35.TabIndex = 42;
-            this.label35.Text = "32ms";
+            this.label35.Text = "Standard Room";
             // 
             // label36
             // 
@@ -1152,9 +1153,9 @@
             this.label36.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label36.Location = new System.Drawing.Point(6, 54);
             this.label36.Name = "label36";
-            this.label36.Size = new System.Drawing.Size(41, 17);
+            this.label36.Size = new System.Drawing.Size(42, 17);
             this.label36.TabIndex = 41;
-            this.label36.Text = "1 bed";
+            this.label36.Text = "2 bed";
             // 
             // groupBox18
             // 
@@ -1227,9 +1228,9 @@
             this.label38.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label38.Location = new System.Drawing.Point(174, 54);
             this.label38.Name = "label38";
-            this.label38.Size = new System.Drawing.Size(42, 17);
+            this.label38.Size = new System.Drawing.Size(44, 17);
             this.label38.TabIndex = 42;
-            this.label38.Text = "32ms";
+            this.label38.Text = "Delux";
             // 
             // label39
             // 
@@ -1313,9 +1314,9 @@
             this.label41.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label41.Location = new System.Drawing.Point(174, 54);
             this.label41.Name = "label41";
-            this.label41.Size = new System.Drawing.Size(42, 17);
+            this.label41.Size = new System.Drawing.Size(44, 17);
             this.label41.TabIndex = 42;
-            this.label41.Text = "32ms";
+            this.label41.Text = "Delux";
             // 
             // label42
             // 
@@ -1324,9 +1325,9 @@
             this.label42.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label42.Location = new System.Drawing.Point(6, 54);
             this.label42.Name = "label42";
-            this.label42.Size = new System.Drawing.Size(41, 17);
+            this.label42.Size = new System.Drawing.Size(42, 17);
             this.label42.TabIndex = 41;
-            this.label42.Text = "1 bed";
+            this.label42.Text = "2 bed";
             // 
             // groupBox22
             // 
@@ -1399,9 +1400,9 @@
             this.label44.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label44.Location = new System.Drawing.Point(174, 54);
             this.label44.Name = "label44";
-            this.label44.Size = new System.Drawing.Size(42, 17);
+            this.label44.Size = new System.Drawing.Size(44, 17);
             this.label44.TabIndex = 42;
-            this.label44.Text = "32ms";
+            this.label44.Text = "Delux";
             // 
             // label45
             // 
@@ -1410,9 +1411,9 @@
             this.label45.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label45.Location = new System.Drawing.Point(6, 54);
             this.label45.Name = "label45";
-            this.label45.Size = new System.Drawing.Size(41, 17);
+            this.label45.Size = new System.Drawing.Size(42, 17);
             this.label45.TabIndex = 41;
-            this.label45.Text = "1 bed";
+            this.label45.Text = "2 bed";
             // 
             // groupBox24
             // 
@@ -1483,11 +1484,11 @@
             this.label47.AutoSize = true;
             this.label47.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label47.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label47.Location = new System.Drawing.Point(174, 54);
+            this.label47.Location = new System.Drawing.Point(126, 54);
             this.label47.Name = "label47";
-            this.label47.Size = new System.Drawing.Size(51, 17);
+            this.label47.Size = new System.Drawing.Size(108, 17);
             this.label47.TabIndex = 42;
-            this.label47.Text = "100ms";
+            this.label47.Text = "Standard Room";
             // 
             // label48
             // 
@@ -1569,11 +1570,11 @@
             this.label50.AutoSize = true;
             this.label50.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label50.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label50.Location = new System.Drawing.Point(174, 54);
+            this.label50.Location = new System.Drawing.Point(123, 54);
             this.label50.Name = "label50";
-            this.label50.Size = new System.Drawing.Size(51, 17);
+            this.label50.Size = new System.Drawing.Size(105, 17);
             this.label50.TabIndex = 42;
-            this.label50.Text = "100ms";
+            this.label50.Text = "Executive Suite";
             // 
             // label51
             // 
@@ -1655,11 +1656,11 @@
             this.label53.AutoSize = true;
             this.label53.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label53.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label53.Location = new System.Drawing.Point(174, 54);
+            this.label53.Location = new System.Drawing.Point(141, 54);
             this.label53.Name = "label53";
-            this.label53.Size = new System.Drawing.Size(51, 17);
+            this.label53.Size = new System.Drawing.Size(87, 17);
             this.label53.TabIndex = 42;
-            this.label53.Text = "100ms";
+            this.label53.Text = "Family Suite";
             // 
             // label54
             // 
@@ -1670,7 +1671,7 @@
             this.label54.Name = "label54";
             this.label54.Size = new System.Drawing.Size(42, 17);
             this.label54.TabIndex = 41;
-            this.label54.Text = "3 bed";
+            this.label54.Text = "2 bed";
             // 
             // groupBox30
             // 
@@ -1741,11 +1742,11 @@
             this.label56.AutoSize = true;
             this.label56.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label56.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label56.Location = new System.Drawing.Point(174, 54);
+            this.label56.Location = new System.Drawing.Point(122, 54);
             this.label56.Name = "label56";
-            this.label56.Size = new System.Drawing.Size(51, 17);
+            this.label56.Size = new System.Drawing.Size(97, 17);
             this.label56.TabIndex = 42;
-            this.label56.Text = "100ms";
+            this.label56.Text = "Execuite Suite";
             // 
             // label57
             // 
@@ -1827,11 +1828,11 @@
             this.label59.AutoSize = true;
             this.label59.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label59.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label59.Location = new System.Drawing.Point(174, 54);
+            this.label59.Location = new System.Drawing.Point(141, 54);
             this.label59.Name = "label59";
-            this.label59.Size = new System.Drawing.Size(51, 17);
+            this.label59.Size = new System.Drawing.Size(87, 17);
             this.label59.TabIndex = 42;
-            this.label59.Text = "100ms";
+            this.label59.Text = "Family Suite";
             // 
             // label60
             // 
@@ -1842,7 +1843,7 @@
             this.label60.Name = "label60";
             this.label60.Size = new System.Drawing.Size(42, 17);
             this.label60.TabIndex = 41;
-            this.label60.Text = "3 bed";
+            this.label60.Text = "2 bed";
             // 
             // groupBox34
             // 
@@ -1913,11 +1914,11 @@
             this.label62.AutoSize = true;
             this.label62.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label62.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label62.Location = new System.Drawing.Point(174, 54);
+            this.label62.Location = new System.Drawing.Point(141, 54);
             this.label62.Name = "label62";
-            this.label62.Size = new System.Drawing.Size(51, 17);
+            this.label62.Size = new System.Drawing.Size(87, 17);
             this.label62.TabIndex = 42;
-            this.label62.Text = "100ms";
+            this.label62.Text = "Family Suite";
             // 
             // label63
             // 
@@ -1926,9 +1927,9 @@
             this.label63.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label63.Location = new System.Drawing.Point(6, 54);
             this.label63.Name = "label63";
-            this.label63.Size = new System.Drawing.Size(42, 17);
+            this.label63.Size = new System.Drawing.Size(41, 17);
             this.label63.TabIndex = 41;
-            this.label63.Text = "3 bed";
+            this.label63.Text = "1 bed";
             // 
             // groupBox36
             // 
@@ -1999,11 +2000,11 @@
             this.label65.AutoSize = true;
             this.label65.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label65.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label65.Location = new System.Drawing.Point(174, 54);
+            this.label65.Location = new System.Drawing.Point(129, 54);
             this.label65.Name = "label65";
-            this.label65.Size = new System.Drawing.Size(51, 17);
+            this.label65.Size = new System.Drawing.Size(105, 17);
             this.label65.TabIndex = 42;
-            this.label65.Text = "100ms";
+            this.label65.Text = "Executive Suite";
             // 
             // label66
             // 
@@ -2014,7 +2015,7 @@
             this.label66.Name = "label66";
             this.label66.Size = new System.Drawing.Size(42, 17);
             this.label66.TabIndex = 41;
-            this.label66.Text = "3 bed";
+            this.label66.Text = "2 bed";
             // 
             // groupBox38
             // 
@@ -2171,11 +2172,11 @@
             this.label71.AutoSize = true;
             this.label71.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label71.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label71.Location = new System.Drawing.Point(174, 54);
+            this.label71.Location = new System.Drawing.Point(120, 54);
             this.label71.Name = "label71";
-            this.label71.Size = new System.Drawing.Size(51, 17);
+            this.label71.Size = new System.Drawing.Size(108, 17);
             this.label71.TabIndex = 42;
-            this.label71.Text = "100ms";
+            this.label71.Text = "Executive Suite ";
             // 
             // label72
             // 
@@ -2184,9 +2185,9 @@
             this.label72.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.label72.Location = new System.Drawing.Point(6, 54);
             this.label72.Name = "label72";
-            this.label72.Size = new System.Drawing.Size(42, 17);
+            this.label72.Size = new System.Drawing.Size(48, 17);
             this.label72.TabIndex = 41;
-            this.label72.Text = "3 bed";
+            this.label72.Text = "2 beds";
             // 
             // groupBox42
             // 
@@ -2257,11 +2258,11 @@
             this.label74.AutoSize = true;
             this.label74.Font = new System.Drawing.Font("Georgia", 8F, System.Drawing.FontStyle.Italic, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label74.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label74.Location = new System.Drawing.Point(174, 54);
+            this.label74.Location = new System.Drawing.Point(141, 54);
             this.label74.Name = "label74";
-            this.label74.Size = new System.Drawing.Size(51, 17);
+            this.label74.Size = new System.Drawing.Size(44, 17);
             this.label74.TabIndex = 42;
-            this.label74.Text = "100ms";
+            this.label74.Text = "Delux";
             // 
             // label75
             // 
@@ -2272,7 +2273,7 @@
             this.label75.Name = "label75";
             this.label75.Size = new System.Drawing.Size(42, 17);
             this.label75.TabIndex = 41;
-            this.label75.Text = "3 bed";
+            this.label75.Text = "2 bed";
             // 
             // groupBox44
             // 
@@ -2290,7 +2291,7 @@
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoScroll = true;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(247)))), ((int)(((byte)(243)))), ((int)(((byte)(240)))));
-            this.ClientSize = new System.Drawing.Size(1400, 931);
+            this.ClientSize = new System.Drawing.Size(1647, 931);
             this.Controls.Add(this.panel40);
             this.Controls.Add(this.button22);
             this.Controls.Add(this.panel41);

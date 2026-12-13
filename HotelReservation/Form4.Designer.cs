@@ -1,4 +1,4 @@
-﻿namespace HotelReservation
+namespace HotelReservation
 {
     partial class Form4
     {
@@ -31,10 +31,6 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form4));
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.label40 = new System.Windows.Forms.Label();
-            this.label28 = new System.Windows.Forms.Label();
-            this.label22 = new System.Windows.Forms.Label();
-            this.label21 = new System.Windows.Forms.Label();
-            this.label20 = new System.Windows.Forms.Label();
             this.pictureBox1 = new System.Windows.Forms.PictureBox();
             this.panel2 = new System.Windows.Forms.Panel();
             this.label12 = new System.Windows.Forms.Label();
@@ -100,10 +96,6 @@
             // 
             this.groupBox1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
             this.groupBox1.Controls.Add(this.label40);
-            this.groupBox1.Controls.Add(this.label28);
-            this.groupBox1.Controls.Add(this.label22);
-            this.groupBox1.Controls.Add(this.label21);
-            this.groupBox1.Controls.Add(this.label20);
             this.groupBox1.Controls.Add(this.pictureBox1);
             this.groupBox1.Dock = System.Windows.Forms.DockStyle.Left;
             this.groupBox1.Location = new System.Drawing.Point(0, 0);
@@ -123,51 +115,6 @@
             this.label40.TabIndex = 56;
             this.label40.Text = "DB Hotel";
             this.label40.Click += new System.EventHandler(this.label40_Click);
-            // 
-            // label28
-            // 
-            this.label28.AutoSize = true;
-            this.label28.Font = new System.Drawing.Font("Georgia", 15F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label28.ForeColor = System.Drawing.Color.White;
-            this.label28.Location = new System.Drawing.Point(12, 424);
-            this.label28.Name = "label28";
-            this.label28.Size = new System.Drawing.Size(245, 30);
-            this.label28.TabIndex = 55;
-            this.label28.Text = "Rooms and Suites";
-            // 
-            // label22
-            // 
-            this.label22.AutoSize = true;
-            this.label22.Font = new System.Drawing.Font("Georgia", 15F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label22.ForeColor = System.Drawing.Color.White;
-            this.label22.Location = new System.Drawing.Point(42, 492);
-            this.label22.Name = "label22";
-            this.label22.Size = new System.Drawing.Size(172, 30);
-            this.label22.TabIndex = 54;
-            this.label22.Text = "Reservation";
-            // 
-            // label21
-            // 
-            this.label21.AutoSize = true;
-            this.label21.Font = new System.Drawing.Font("Georgia", 15F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label21.ForeColor = System.Drawing.Color.White;
-            this.label21.Location = new System.Drawing.Point(77, 297);
-            this.label21.Name = "label21";
-            this.label21.Size = new System.Drawing.Size(91, 30);
-            this.label21.TabIndex = 53;
-            this.label21.Text = "Home";
-            // 
-            // label20
-            // 
-            this.label20.AutoSize = true;
-            this.label20.BackColor = System.Drawing.Color.White;
-            this.label20.Font = new System.Drawing.Font("Georgia", 15F, ((System.Drawing.FontStyle)((System.Drawing.FontStyle.Bold | System.Drawing.FontStyle.Italic))), System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label20.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(61)))), ((int)(((byte)(42)))), ((int)(((byte)(48)))));
-            this.label20.Location = new System.Drawing.Point(59, 357);
-            this.label20.Name = "label20";
-            this.label20.Size = new System.Drawing.Size(143, 30);
-            this.label20.TabIndex = 52;
-            this.label20.Text = "Dashbord";
             // 
             // pictureBox1
             // 
@@ -749,7 +696,7 @@
             this.button3.Name = "button3";
             this.button3.Size = new System.Drawing.Size(278, 79);
             this.button3.TabIndex = 53;
-            this.button3.Text = "New reservation ";
+            this.button3.Text = "Admin Profile";
             this.button3.UseVisualStyleBackColor = false;
             // 
             // Form4
@@ -837,10 +784,6 @@
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.Label label19;
         private System.Windows.Forms.PictureBox pictureBox1;
-        private System.Windows.Forms.Label label28;
-        private System.Windows.Forms.Label label22;
-        private System.Windows.Forms.Label label21;
-        private System.Windows.Forms.Label label20;
         private System.Windows.Forms.Label label29;
         private System.Windows.Forms.Label label30;
         private System.Windows.Forms.Label label34;

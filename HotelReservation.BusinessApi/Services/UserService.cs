@@ -119,5 +119,64 @@ namespace HotelReservation.BusinessApi.Services
                 })
                 .ToListAsync();
         }
+
+        public async Task<UserDto?> GetByUsernameAsync(string username)
+        {
+            var user = await _context.Users
+                .AsNoTracking()
+                .Include(u => u.Profile)
+                .FirstOrDefaultAsync(u => u.Username == username.Trim());
+
+            if (user == null) return null;
+
+            return new UserDto
+            {
+                Id = user.Id,
+                Username = user.Username,
+                Role = user.Role,
+                FullName = user.Profile != null ? user.Profile.FullName : user.Username,
+                Email = user.Profile != null ? user.Profile.Email : string.Empty,
+                PhoneNumber = user.Profile != null ? user.Profile.PhoneNumber : string.Empty,
+                CreatedAt = user.CreatedAt
+            };
+        }
+
+        public async Task<(bool Success, string Message, UserDto? Data)> UpdateProfileAsync(UpdateProfileDto dto)
+        {
+            var user = await _context.Users
+                .Include(u => u.Profile)
+                .FirstOrDefaultAsync(u => u.Username == dto.Username.Trim());
+
+            if (user == null)
+            {
+                return (false, "User not found.", null);
+            }
+
+            if (user.Profile == null)
+            {
+                user.Profile = new UserProfile
+                {
+                    UserId = user.Id
+                };
+            }
+
+            user.Profile.FullName = dto.FullName.Trim();
+            user.Profile.PhoneNumber = dto.PhoneNumber.Trim();
+            user.Profile.Email = dto.Email.Trim();
+
+            await _context.SaveChangesAsync();
+            _logger.LogInformation("Updated profile for user {Username}.", user.Username);
+
+            return (true, "Profile updated successfully.", new UserDto
+            {
+                Id = user.Id,
+                Username = user.Username,
+                Role = user.Role,
+                FullName = user.Profile.FullName,
+                Email = user.Profile.Email,
+                PhoneNumber = user.Profile.PhoneNumber,
+                CreatedAt = user.CreatedAt
+            });
+        }
     }
 }

@@ -21,6 +21,24 @@ namespace HotelReservation.BusinessApi.Controllers
             return Ok(await _userService.GetAllAsync());
         }
 
+        [HttpGet("{username}")]
+        public async Task<ActionResult<UserDto>> GetByUsername(string username)
+        {
+            var user = await _userService.GetByUsernameAsync(username);
+            return user == null ? NotFound(new { message = "User not found." }) : Ok(user);
+        }
+
+        [HttpPut("profile")]
+        public async Task<ActionResult<UserDto>> UpdateProfile([FromBody] UpdateProfileDto dto)
+        {
+            var (success, message, data) = await _userService.UpdateProfileAsync(dto);
+            if (!success)
+            {
+                return NotFound(new { message });
+            }
+            return Ok(data);
+        }
+
         [HttpPost("register")]
         public async Task<ActionResult<AuthResponseDto>> Register([FromBody] RegisterDto dto)
         {

@@ -19,6 +19,7 @@ namespace HotelReservation
         private Button btnReleaseToBusiness;
         private Label lblCleaningSummary;
         private Button btnManageRooms;
+        private Button btnBack;
 
         public Form4()
         {
@@ -360,6 +361,21 @@ namespace HotelReservation
                 RefreshDashboardData();
             };
             groupBox1.Controls.Add(btnManageRooms);
+
+            btnBack = new Button
+            {
+                Text = "← Back",
+                Height = 42,
+                BackColor = Color.FromArgb(185, 123, 46),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Georgia", 9.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnBack.FlatAppearance.BorderSize = 0;
+            btnBack.Click += (s, e) => NavigateToHome();
+            groupBox1.Controls.Add(btnBack);
+
             groupBox1.Resize += (s, e) => PositionManageRoomsButton();
             PositionManageRoomsButton();
         }
@@ -369,7 +385,14 @@ namespace HotelReservation
             if (btnManageRooms == null || groupBox1 == null) return;
             btnManageRooms.Width = Math.Max(140, groupBox1.ClientSize.Width - 48);
             btnManageRooms.Left = Math.Max(16, (groupBox1.ClientSize.Width - btnManageRooms.Width) / 2);
-            btnManageRooms.Top = label22.Bottom + 32;
+            btnManageRooms.Top = label40.Bottom + 40;
+
+            if (btnBack != null)
+            {
+                btnBack.Width = btnManageRooms.Width;
+                btnBack.Left = btnManageRooms.Left;
+                btnBack.Top = btnManageRooms.Bottom + 14;
+            }
         }
 
         private void ApplyRoundedInterface()
@@ -384,6 +407,7 @@ namespace HotelReservation
 
             ApplyRoundedRegion(button3, 10);
             ApplyRoundedRegion(btnManageRooms, 10);
+            ApplyRoundedRegion(btnBack, 10);
             ApplyRoundedRegion(btnVerifyPayment, 7);
             ApplyRoundedRegion(btnRejectPayment, 7);
             ApplyRoundedRegion(btnCheckOut, 7);
@@ -549,15 +573,20 @@ namespace HotelReservation
 
         private void WireUpSidebarNavigation()
         {
-            label21.Cursor = Cursors.Hand;
-            label28.Cursor = Cursors.Hand;
-            label22.Cursor = Cursors.Hand;
-            label20.Cursor = Cursors.Hand;
+            button3.Cursor = Cursors.Hand;
+            button3.Click += (s, e) => OpenAdminProfile();
+        }
 
-            label21.Click += (s, e) => NavigateToHome();
-            label28.Click += (s, e) => NavigateToRooms();
-            label22.Click += (s, e) => NavigateToReservation();
-            button3.Click += (s, e) => NavigateToReservation();
+        private void OpenAdminProfile()
+        {
+            var profile = DataStore.GetCurrentAdminProfile();
+            using (var dlg = new AdminProfileDialog(profile, pictureBox1.BackgroundImage))
+            {
+                if (dlg.ShowDialog(this) == DialogResult.OK && dlg.SelectedImage != null)
+                {
+                    pictureBox1.BackgroundImage = dlg.SelectedImage;
+                }
+            }
         }
 
         private void SetupDashboardResponsiveness()
@@ -645,5 +674,169 @@ namespace HotelReservation
         private void label19_Click(object sender, EventArgs e) { }
         private void label40_Click(object sender, EventArgs e) { }
         private void Form4_Load(object sender, EventArgs e) { }
+
+        private class AdminProfileDialog : Form
+        {
+            private readonly TextBox txtFullName;
+            private readonly TextBox txtPhone;
+            private readonly TextBox txtEmail;
+            private readonly PictureBox picProfile;
+            public Image SelectedImage { get; private set; }
+
+            public AdminProfileDialog(ApiUserDto profile, Image currentImage)
+            {
+                Text = "Admin Profile";
+                StartPosition = FormStartPosition.CenterParent;
+                FormBorderStyle = FormBorderStyle.FixedDialog;
+                MaximizeBox = false;
+                MinimizeBox = false;
+                ShowInTaskbar = false;
+                ClientSize = new Size(460, 445);
+                BackColor = Color.FromArgb(247, 243, 240);
+                Font = new Font("Segoe UI", 9.5f);
+
+                Label title = new Label
+                {
+                    Text = "Admin Profile",
+                    Font = new Font("Georgia", 18f, FontStyle.Bold | FontStyle.Italic),
+                    ForeColor = Color.FromArgb(61, 42, 48),
+                    AutoSize = true,
+                    Location = new Point(135, 18)
+                };
+
+                Image initialImage = currentImage;
+                if (!string.IsNullOrWhiteSpace(DataStore.AdminProfileImagePath) && System.IO.File.Exists(DataStore.AdminProfileImagePath))
+                {
+                    try
+                    {
+                        using (var fs = new System.IO.FileStream(DataStore.AdminProfileImagePath, System.IO.FileMode.Open, System.IO.FileAccess.Read))
+                        {
+                            initialImage = Image.FromStream(fs);
+                        }
+                    }
+                    catch
+                    {
+                        // Fall back to existing image if file cannot be read.
+                    }
+                }
+                SelectedImage = initialImage;
+
+                picProfile = new PictureBox
+                {
+                    Location = new Point(160, 62),
+                    Size = new Size(86, 86),
+                    SizeMode = PictureBoxSizeMode.StretchImage,
+                    BorderStyle = BorderStyle.FixedSingle,
+                    BackColor = Color.White,
+                    Image = initialImage
+                };
+
+                Button btnUpdateImage = new Button
+                {
+                    Text = "Update Image",
+                    Location = new Point(260, 86),
+                    Size = new Size(140, 36),
+                    BackColor = Color.FromArgb(185, 123, 46),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    Font = new Font("Georgia", 9f, FontStyle.Bold),
+                    Cursor = Cursors.Hand
+                };
+                btnUpdateImage.FlatAppearance.BorderSize = 0;
+                btnUpdateImage.Click += UpdateImage_Click;
+
+                Label lblUser = new Label { Text = "Username", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 170) };
+                TextBox txtUsername = new TextBox { Location = new Point(160, 166), Size = new Size(240, 26), Text = profile?.Username ?? DataStore.CurrentUsername, ReadOnly = true, BackColor = Color.FromArgb(238, 234, 231) };
+
+                Label lblRole = new Label { Text = "Role", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 210) };
+                TextBox txtRole = new TextBox { Location = new Point(160, 206), Size = new Size(240, 26), Text = profile?.Role ?? DataStore.AdminRole, ReadOnly = true, BackColor = Color.FromArgb(238, 234, 231) };
+
+                Label lblName = new Label { Text = "Full Name", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 250) };
+                txtFullName = new TextBox { Location = new Point(160, 246), Size = new Size(240, 26), Text = profile?.FullName ?? string.Empty };
+
+                Label lblPhone = new Label { Text = "Phone", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 290) };
+                txtPhone = new TextBox { Location = new Point(160, 286), Size = new Size(240, 26), Text = profile?.PhoneNumber ?? string.Empty };
+
+                Label lblEmail = new Label { Text = "Email", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 330) };
+                txtEmail = new TextBox { Location = new Point(160, 326), Size = new Size(240, 26), Text = profile?.Email ?? string.Empty };
+
+                Button btnSave = new Button
+                {
+                    Text = "Save Profile",
+                    Location = new Point(160, 380),
+                    Size = new Size(125, 38),
+                    BackColor = Color.FromArgb(122, 31, 62),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    Font = new Font("Georgia", 9.5f, FontStyle.Bold),
+                    Cursor = Cursors.Hand
+                };
+                btnSave.FlatAppearance.BorderSize = 0;
+                btnSave.Click += Save_Click;
+
+                Button btnClose = new Button
+                {
+                    Text = "Close",
+                    Location = new Point(298, 380),
+                    Size = new Size(102, 38),
+                    BackColor = Color.White,
+                    ForeColor = Color.FromArgb(61, 42, 48),
+                    FlatStyle = FlatStyle.Flat,
+                    Font = new Font("Georgia", 9.5f, FontStyle.Bold),
+                    Cursor = Cursors.Hand,
+                    DialogResult = DialogResult.Cancel
+                };
+                btnClose.FlatAppearance.BorderColor = Color.FromArgb(185, 123, 46);
+
+                Controls.AddRange(new Control[] { title, picProfile, btnUpdateImage, lblUser, txtUsername, lblRole, txtRole, lblName, txtFullName, lblPhone, txtPhone, lblEmail, txtEmail, btnSave, btnClose });
+                AcceptButton = btnSave;
+                CancelButton = btnClose;
+            }
+
+            private void UpdateImage_Click(object sender, EventArgs e)
+            {
+                using (OpenFileDialog ofd = new OpenFileDialog())
+                {
+                    ofd.Title = "Select Admin Profile Image";
+                    ofd.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif";
+                    if (ofd.ShowDialog(this) != DialogResult.OK) return;
+
+                    try
+                    {
+                        using (var fs = new System.IO.FileStream(ofd.FileName, System.IO.FileMode.Open, System.IO.FileAccess.Read))
+                        {
+                            SelectedImage = Image.FromStream(fs);
+                        }
+                        picProfile.Image = SelectedImage;
+                        DataStore.AdminProfileImagePath = ofd.FileName;
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Could not load image: {ex.Message}", "Image Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
+            }
+
+            private void Save_Click(object sender, EventArgs e)
+            {
+                if (string.IsNullOrWhiteSpace(txtFullName.Text))
+                {
+                    MessageBox.Show("Full Name is required.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtFullName.Focus();
+                    return;
+                }
+
+                if (DataStore.UpdateCurrentAdminProfile(txtFullName.Text, txtPhone.Text, txtEmail.Text, out string message))
+                {
+                    MessageBox.Show(message, "Profile Updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    DialogResult = DialogResult.OK;
+                    Close();
+                }
+                else
+                {
+                    MessageBox.Show(message, "Update Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
     }
 }

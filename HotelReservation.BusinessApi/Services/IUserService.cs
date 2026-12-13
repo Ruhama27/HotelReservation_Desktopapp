@@ -8,5 +8,7 @@ namespace HotelReservation.BusinessApi.Services
         Task<AuthResponseDto> LoginAsync(LoginDto dto);
         Task<AuthResponseDto> ChangePasswordAsync(ChangePasswordDto dto);
         Task<List<UserDto>> GetAllAsync();
+        Task<UserDto?> GetByUsernameAsync(string username);
+        Task<(bool Success, string Message, UserDto? Data)> UpdateProfileAsync(UpdateProfileDto dto);
     }
 }

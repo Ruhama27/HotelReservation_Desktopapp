@@ -11,8 +11,6 @@ namespace HotelReservation
     {
         private Label lblDashboard;
         private Label lblViewLocation;
-        private Button btnVoiceAssist;
-        private Button btnVoiceLanguage;
 
         // Filter Controls
         private ComboBox cmbRoomCategory;
@@ -23,6 +21,7 @@ namespace HotelReservation
 
         private class RoomCard
         {
+            public bool IsActiveInCatalog { get; set; } = true;
             public string Category { get; set; }  // "Standard", "Deluxe", "Suite"
             public int Beds { get; set; }         // 1, 2, 3
             public decimal Price { get; set; }
@@ -103,13 +102,18 @@ namespace HotelReservation
 
             SetupDashboardHeaderLink();
             BuildFull20RoomCatalog();
+            SyncCardsWithDataStore();
             SetupCustomFilterPanel();
             ApplyCustomCurvature();
             WireUpNavigation();
-            SetupVoiceAssistance();
 
             this.Load += (s, e) => ArrangeFilteredCards();
             this.Resize += (s, e) => ArrangeFilteredCards();
+            this.Activated += (s, e) =>
+            {
+                SyncCardsWithDataStore();
+                ApplyFilter(speakResult: false);
+            };
         }
 
         private void SetupDashboardHeaderLink()
@@ -142,57 +146,6 @@ namespace HotelReservation
             lblViewLocation.Click += (s, e) => OpenLocationMap();
 
             groupBox2.Controls.Add(lblViewLocation);
-
-            btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
-            groupBox2.Controls.Add(btnVoiceAssist);
-
-            btnVoiceLanguage = VoiceAssistant.CreateLanguageToggleButton();
-            groupBox2.Controls.Add(btnVoiceLanguage);
-        }
-
-        private void SetupVoiceAssistance()
-        {
-            VoiceAssistant.AttachSpeech(cmbRoomCategory, "Room Category Filter", () => $"Room Category filter. Currently selected: {cmbRoomCategory.SelectedItem}.");
-            VoiceAssistant.AttachSpeech(cmbBedCount, "Bed Count Filter", () => $"Number of Beds filter. Currently selected: {cmbBedCount.SelectedItem}.");
-            VoiceAssistant.AttachSpeech(btnFilterRooms, "Find Best Option", "Find Best Option. Filter rooms by category and bed count.");
-            VoiceAssistant.AttachSpeech(btnResetFilter, "Show All Rooms", "Show All. Reset filters and show all 20 rooms.");
-            VoiceAssistant.AttachSpeech(button3, "Book Now", "Book Now. Open reservation for a Deluxe Room.");
-            VoiceAssistant.AttachSpeech(label5, "Home", "Return to Home page.");
-            VoiceAssistant.AttachSpeech(label7, "Rooms and Suites", "Rooms and Suites page.");
-            VoiceAssistant.AttachSpeech(label6, "Services", "Services and Reservation page.");
-            VoiceAssistant.AttachSpeech(lblViewLocation, "View Location", "View Location. Open the map and directions to DB Hotel.");
-            VoiceAssistant.AttachSpeech(lblDashboard, "Dashboard", "Admin Dashboard.");
-
-            foreach (var card in _cards)
-            {
-                if (card.BookButton != null)
-                {
-                    var currentCard = card;
-                    VoiceAssistant.AttachSpeech(
-                        currentCard.BookButton,
-                        $"Book {currentCard.Title}",
-                        $"Book {currentCard.Title}, {currentCard.Price:N0} Birr per night. Click to reserve this room.");
-                }
-            }
-
-            var commands = new Dictionary<string, Action>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "go home", () => Home_Click(this, EventArgs.Empty) },
-                { "book now", () => OpenReservation("Deluxe Room", 4200m) },
-                { "view location", OpenLocationMap },
-                { "show all rooms", () =>
-                    {
-                        cmbRoomCategory.SelectedIndex = 0;
-                        cmbBedCount.SelectedIndex = 0;
-                        ExecuteFilter();
-                    }
-                }
-            };
-
-            VoiceAssistant.RegisterPage(
-                this,
-                () => $"Rooms and Suites page. {lblMatchNotice.Text} Use Tab to browse rooms or filter by category and beds. Press F1 to repeat.",
-                commands);
         }
 
         private void BuildFull20RoomCatalog()
@@ -232,9 +185,75 @@ namespace HotelReservation
             };
         }
 
+        private static string InferCategory(string roomType)
+        {
+            if (string.IsNullOrWhiteSpace(roomType)) return "Standard";
+            if (roomType.IndexOf("Suite", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                roomType.IndexOf("Family", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                roomType.IndexOf("Executive", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                roomType.IndexOf("Presidential", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "Suite";
+            }
+            if (roomType.IndexOf("Deluxe", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "Deluxe";
+            }
+            return "Standard";
+        }
+
+        private void SyncCardsWithDataStore()
+        {
+            DataStore.SyncFromApi();
+
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                var card = _cards[i];
+                if (i >= DataStore.Rooms.Count)
+                {
+                    card.IsActiveInCatalog = false;
+                    card.SetVisible(false);
+                    continue;
+                }
+
+                var room = DataStore.Rooms[i];
+                card.IsActiveInCatalog = true;
+                card.Category = InferCategory(room.RoomType);
+                card.Beds = room.NumberOfBeds > 0 ? room.NumberOfBeds : DataStore.GetDefaultBedsForRoomType(room.RoomType);
+                card.Price = room.NightlyRate;
+                card.Title = $"{room.RoomType} ({card.Beds} Bed{(card.Beds == 1 ? "" : "s")})";
+
+                var priceLabel = card.PricePanel?.Controls.OfType<Label>().FirstOrDefault();
+                if (priceLabel != null)
+                {
+                    priceLabel.Text = $"{room.NightlyRate:0}/night";
+                }
+
+                var infoLabels = card.InfoBox?.Controls.OfType<Label>().OrderBy(l => l.Left).ToList();
+                if (infoLabels != null && infoLabels.Count >= 2)
+                {
+                    infoLabels[0].Text = card.Beds == 1 ? "1 bed" : $"{card.Beds} beds";
+                    infoLabels[1].Text = room.RoomType;
+                    if (card.InfoBox != null)
+                    {
+                        infoLabels[1].Left = Math.Max(infoLabels[0].Right + 8, card.InfoBox.Width - infoLabels[1].Width - 8);
+                    }
+                }
+
+                if (card.BookButton != null)
+                {
+                    bool available = room.Status == RoomStatus.Available;
+                    card.BookButton.Enabled = available;
+                    card.BookButton.Text = available ? "Book" : room.Status.ToString();
+                }
+            }
+        }
+
         private void SetupCustomFilterPanel()
         {
             panel1.Controls.Clear();
+            if (panel1.Width < 880) panel1.Width = 880;
+            if (panel1.Height < 152) panel1.Height = 152;
 
             Label lblCat = new Label
             {
@@ -242,7 +261,7 @@ namespace HotelReservation
                 Font = new Font("Georgia", 10.5f, FontStyle.Bold),
                 ForeColor = Color.White,
                 BackColor = Color.Transparent,
-                Location = new Point(40, 32),
+                Location = new Point(36, 20),
                 AutoSize = true
             };
             panel1.Controls.Add(lblCat);
@@ -251,11 +270,12 @@ namespace HotelReservation
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Georgia", 10.5f),
-                Location = new Point(40, 68),
+                Location = new Point(36, 52),
                 Size = new Size(200, 32)
             };
             cmbRoomCategory.Items.AddRange(new object[] { "All Categories", "Standard", "Deluxe", "Suite" });
             cmbRoomCategory.SelectedIndex = 0;
+            cmbRoomCategory.SelectedIndexChanged += (s, e) => ExecuteFilter();
             panel1.Controls.Add(cmbRoomCategory);
 
             Label lblBeds = new Label
@@ -264,7 +284,7 @@ namespace HotelReservation
                 Font = new Font("Georgia", 10.5f, FontStyle.Bold),
                 ForeColor = Color.White,
                 BackColor = Color.Transparent,
-                Location = new Point(280, 32),
+                Location = new Point(260, 20),
                 AutoSize = true
             };
             panel1.Controls.Add(lblBeds);
@@ -273,11 +293,12 @@ namespace HotelReservation
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Georgia", 10.5f),
-                Location = new Point(280, 68),
+                Location = new Point(260, 52),
                 Size = new Size(180, 32)
             };
             cmbBedCount.Items.AddRange(new object[] { "Any Bed Count", "1 Bed", "2 Beds", "3 Beds" });
             cmbBedCount.SelectedIndex = 0;
+            cmbBedCount.SelectedIndexChanged += (s, e) => ExecuteFilter();
             panel1.Controls.Add(cmbBedCount);
 
             btnFilterRooms = new Button
@@ -287,8 +308,8 @@ namespace HotelReservation
                 BackColor = Color.FromArgb(247, 227, 200),
                 ForeColor = Color.FromArgb(61, 42, 48),
                 FlatStyle = FlatStyle.Flat,
-                Location = new Point(500, 48),
-                Size = new Size(210, 56),
+                Location = new Point(468, 36),
+                Size = new Size(205, 52),
                 Cursor = Cursors.Hand
             };
             btnFilterRooms.FlatAppearance.BorderSize = 0;
@@ -303,8 +324,8 @@ namespace HotelReservation
                 BackColor = Color.FromArgb(122, 31, 62),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
-                Location = new Point(730, 48),
-                Size = new Size(130, 56),
+                Location = new Point(692, 36),
+                Size = new Size(135, 52),
                 Cursor = Cursors.Hand
             };
             btnResetFilter.FlatAppearance.BorderSize = 0;
@@ -319,11 +340,12 @@ namespace HotelReservation
 
             lblMatchNotice = new Label
             {
-                Text = "Showing all 20 luxury accommodations.",
-                Font = new Font("Georgia", 9.5f, FontStyle.Italic),
+                Text = "Showing all available rooms.",
+                Font = new Font("Georgia", 9.5f, FontStyle.Bold | FontStyle.Italic),
                 ForeColor = Color.FromArgb(247, 227, 200),
-                BackColor = Color.Transparent,
-                Location = new Point(42, 114),
+                BackColor = Color.FromArgb(145, 35, 22, 28),
+                Padding = new Padding(8, 3, 8, 3),
+                Location = new Point(36, 102),
                 AutoSize = true
             };
             panel1.Controls.Add(lblMatchNotice);
@@ -331,6 +353,14 @@ namespace HotelReservation
 
         private void ExecuteFilter()
         {
+            this.AutoScrollPosition = new Point(0, 0);
+            ApplyFilter(speakResult: false);
+        }
+
+        private void ApplyFilter(bool speakResult)
+        {
+            if (cmbRoomCategory == null || cmbBedCount == null || lblMatchNotice == null) return;
+
             string chosenCategory = cmbRoomCategory.SelectedItem?.ToString() ?? "All Categories";
             string chosenBeds = cmbBedCount.SelectedItem?.ToString() ?? "Any Bed Count";
 
@@ -339,37 +369,23 @@ namespace HotelReservation
             else if (chosenBeds == "2 Beds") targetBeds = 2;
             else if (chosenBeds == "3 Beds") targetBeds = 3;
 
-            var exactMatches = _cards.Where(c =>
+            var activeCards = _cards.Where(c => c.IsActiveInCatalog).ToList();
+
+            var exactMatches = activeCards.Where(c =>
                 (chosenCategory == "All Categories" || c.Category.Equals(chosenCategory, StringComparison.OrdinalIgnoreCase)) &&
                 (targetBeds == 0 || c.Beds == targetBeds)
             ).ToList();
 
-            if (exactMatches.Count > 0)
+            foreach (var c in _cards)
             {
-                foreach (var c in _cards)
-                {
-                    c.SetVisible(exactMatches.Contains(c));
-                }
-                lblMatchNotice.Text = $"Found {exactMatches.Count} matching room(s).";
+                c.SetVisible(c.IsActiveInCatalog && exactMatches.Contains(c));
             }
-            else
-            {
-                var fallbackMatches = _cards.Where(c =>
-                    (targetBeds != 0 && c.Beds >= targetBeds) ||
-                    (chosenCategory != "All Categories" && c.Category.Equals(chosenCategory, StringComparison.OrdinalIgnoreCase))
-                ).ToList();
 
-                if (fallbackMatches.Count == 0) fallbackMatches = _cards;
-
-                foreach (var c in _cards)
-                {
-                    c.SetVisible(fallbackMatches.Contains(c));
-                }
-                lblMatchNotice.Text = $"No exact match for {chosenCategory} ({chosenBeds}). Showing best alternatives.";
-            }
+            lblMatchNotice.Text = exactMatches.Count > 0
+                ? $"Found {exactMatches.Count} matching room(s)."
+                : $"No rooms found for {chosenCategory} ({chosenBeds}). Click 'Show All' to reset.";
 
             ArrangeFilteredCards();
-            VoiceAssistant.Speak(lblMatchNotice.Text);
         }
 
         private void ArrangeFilteredCards()
@@ -418,17 +434,6 @@ namespace HotelReservation
             label7.Left = label6.Left - label7.Width - 25;
             label5.Left = label7.Left - label5.Width - 25;
 
-            if (btnVoiceAssist != null)
-            {
-                btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
-                btnVoiceAssist.Top = label5.Top - 6;
-                if (btnVoiceLanguage != null)
-                {
-                    btnVoiceLanguage.Left = btnVoiceAssist.Left - btnVoiceLanguage.Width - 10;
-                    btnVoiceLanguage.Top = btnVoiceAssist.Top;
-                }
-            }
-
             // 3. Center titles and availability panel
             label2.Left = (clientWidth - label2.Width) / 2 + scrollX;
             label3.Left = (clientWidth - label3.Width) / 2 + scrollX;
@@ -438,6 +443,11 @@ namespace HotelReservation
             var visibleCards = _cards.Where(c => c.ImageBox != null && c.ImageBox.Visible).ToList();
             if (visibleCards.Count == 0)
             {
+                if (groupBox16 != null)
+                {
+                    groupBox16.Top = (panel1 != null ? panel1.Bottom : 660) + 60;
+                    groupBox16.Width = clientWidth;
+                }
                 this.ResumeLayout(true);
                 return;
             }
@@ -609,5 +619,10 @@ namespace HotelReservation
 
         private void groupBox2_Enter(object sender, EventArgs e) { }
         private void Form2_Load(object sender, EventArgs e) { }
+
+        private void label16_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }

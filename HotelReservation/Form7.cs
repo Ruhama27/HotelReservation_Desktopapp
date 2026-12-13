@@ -40,8 +40,6 @@ namespace HotelReservation
         private Label lblDashboard;
         private Label lblViewLocation;
         private Button btnBookNow;
-        private Button btnVoiceAssist;
-        private Button btnVoiceLanguage;
 
         private Panel sidePanel;
         private ComboBox cmbOrigin;
@@ -71,7 +69,6 @@ namespace HotelReservation
             SetupMapWorkspace();
             SetupDirectionsPanel();
             InitializeMap();
-            SetupVoiceAssistance();
             ArrangeLayout();
 
             this.Resize += (s, e) => ArrangeLayout();
@@ -121,49 +118,11 @@ namespace HotelReservation
             groupBox2.Controls.Add(lblDashboard);
             groupBox2.Controls.Add(btnBookNow);
 
-            btnVoiceAssist = VoiceAssistant.CreateVoiceToggleButton();
-            groupBox2.Controls.Add(btnVoiceAssist);
-
-            btnVoiceLanguage = VoiceAssistant.CreateLanguageToggleButton();
-            groupBox2.Controls.Add(btnVoiceLanguage);
-
             label5.Click += (s, e) => NavigateToHome();
             label7.Click += (s, e) => OpenForm(new Form2());
             label6.Click += (s, e) => OpenForm(new Form3());
             btnBookNow.Click += (s, e) => OpenForm(new Form3());
             lblDashboard.Click += (s, e) => AdminLoginForm.OpenDashboard(this);
-        }
-
-        private void SetupVoiceAssistance()
-        {
-            VoiceAssistant.AttachSpeech(cmbOrigin, "Your Current Location", () => $"Starting location box. Currently set to {cmbOrigin.Text}.");
-            VoiceAssistant.AttachSpeech(btnFindRoute, "Show Route and Distance", "Show Route and Distance from your selected location to DB Hotel.");
-            VoiceAssistant.AttachSpeech(btnUseMyLocation, "Detect My Location", "Detect my current location automatically.");
-            VoiceAssistant.AttachSpeech(btnCenterHotel, "Center on DB Hotel", "Center map on DB Hotel at Debre Berhan University.");
-            VoiceAssistant.AttachSpeech(btnZoomIn, "Zoom In", "Zoom in on the map.");
-            VoiceAssistant.AttachSpeech(btnZoomOut, "Zoom Out", "Zoom out on the map.");
-            VoiceAssistant.AttachSpeech(btnOpenGoogleMaps, "Open Directions in Google Maps", "Open turn-by-turn directions in Google Maps in your browser.");
-            VoiceAssistant.AttachSpeech(label5, "Home", "Return to Home page.");
-            VoiceAssistant.AttachSpeech(label7, "Rooms and Suites", "Browse Rooms and Suites.");
-            VoiceAssistant.AttachSpeech(label6, "Services", "Reservation and Services page.");
-            VoiceAssistant.AttachSpeech(lblViewLocation, "View Location", "View Location page.");
-            VoiceAssistant.AttachSpeech(btnBookNow, "Book Now", "Book Now. Open reservation page.");
-            VoiceAssistant.AttachSpeech(lblDashboard, "Dashboard", "Admin Dashboard.");
-
-            var commands = new Dictionary<string, Action>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "go home", NavigateToHome },
-                { "view rooms", () => OpenForm(new Form2()) },
-                { "book now", () => OpenForm(new Form3()) },
-                { "show route", () => BtnFindRoute_Click(this, EventArgs.Empty) },
-                { "detect my location", async () => await DetectCurrentLocationAsync() },
-                { "center on hotel", CenterOnHotel }
-            };
-
-            VoiceAssistant.RegisterPage(
-                this,
-                () => $"Location and Directions page. DB Hotel is located at {HotelAddress}. Phone plus 251 91 234 5678. Select your city or say Detect My Location or Show Route to hear the distance and travel time.",
-                commands);
         }
 
         private void SetupMapWorkspace()
@@ -368,7 +327,6 @@ namespace HotelReservation
             gMapControl2.Position = HotelLocation;
             gMapControl2.Zoom = 15;
             lblStatus.Text = $"Centered on {HotelName} ({HotelAddress}).";
-            VoiceAssistant.Speak($"Centered map on {HotelName} at {HotelAddress}.");
         }
 
         private void BtnFindRoute_Click(object sender, EventArgs e)
@@ -479,11 +437,6 @@ namespace HotelReservation
                 $"Est. Travel Time: ~{timeText}";
 
             lblStatus.Text = $"Showing route from {originLabel} to {HotelName}.";
-            VoiceAssistant.Speak(
-                $"Route from {originLabel} to {HotelName} at {HotelAddress}. " +
-                $"Direct distance is {straightKm:F1} kilometers. " +
-                $"Estimated driving distance is {estimatedRoadKm:F1} kilometers. " +
-                $"Estimated travel time is {timeText}.");
         }
 
         private async Task DetectCurrentLocationAsync()
@@ -586,17 +539,6 @@ namespace HotelReservation
             label6.Left = lblViewLocation.Left - label6.Width - 24;
             label7.Left = label6.Left - label7.Width - 24;
             label5.Left = label7.Left - label5.Width - 24;
-
-            if (btnVoiceAssist != null)
-            {
-                btnVoiceAssist.Left = label5.Left - btnVoiceAssist.Width - 20;
-                btnVoiceAssist.Top = label5.Top - 6;
-                if (btnVoiceLanguage != null)
-                {
-                    btnVoiceLanguage.Left = btnVoiceAssist.Left - btnVoiceLanguage.Width - 10;
-                    btnVoiceLanguage.Top = btnVoiceAssist.Top;
-                }
-            }
         }
 
         private void NavigateToHome()

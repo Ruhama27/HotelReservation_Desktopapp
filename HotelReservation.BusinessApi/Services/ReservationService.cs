@@ -19,6 +19,8 @@ namespace HotelReservation.BusinessApi.Services
 
         public async Task<List<ReservationDto>> GetAllAsync(string? search = null)
         {
+            await CancelExpiredNoShowsAsync();
+
             IQueryable<Reservation> query = _context.Reservations
                 .AsNoTracking()
                 .Include(r => r.Room)
@@ -56,6 +58,16 @@ namespace HotelReservation.BusinessApi.Services
 
         public async Task<(bool Success, string Message, ReservationDto? Data)> CreateAsync(CreateReservationDto dto)
         {
+            if (dto.CheckIn.Date < DateTime.Today)
+            {
+                return (false, "Check-in date cannot be in the past.", null);
+            }
+
+            if (dto.CheckIn.Date > DateTime.Today.AddDays(7))
+            {
+                return (false, "Reservations can only be made up to 7 days (1 week) before arrival.", null);
+            }
+
             if (dto.CheckOut.Date <= dto.CheckIn.Date)
             {
                 return (false, "Check-out date must be after check-in date.", null);
@@ -235,6 +247,8 @@ namespace HotelReservation.BusinessApi.Services
 
         public async Task<DashboardSummaryDto> GetSummaryAsync()
         {
+            await CancelExpiredNoShowsAsync();
+
             var rooms = await _context.Rooms.AsNoTracking().ToListAsync();
             var reservations = await _context.Reservations.AsNoTracking().ToListAsync();
             var today = DateTime.Today;
@@ -262,6 +276,31 @@ namespace HotelReservation.BusinessApi.Services
                 TotalRevenue = reservations.Where(r => r.PaymentStatus.Contains("Paid")).Sum(r => r.TotalPrice),
                 RoomBreakdown = breakdown
             };
+        }
+
+        private async Task CancelExpiredNoShowsAsync()
+        {
+            var cutoffDate = DateTime.Today.AddDays(-7);
+            var expired = await _context.Reservations
+                .Include(r => r.Room)
+                .Where(r => r.StayStatus == "Active"
+                         && r.PaymentStatus == "Pending Verification"
+                         && r.CheckIn.Date < cutoffDate)
+                .ToListAsync();
+
+            if (expired.Count == 0) return;
+
+            foreach (var reservation in expired)
+            {
+                reservation.StayStatus = "Cancelled";
+                if (reservation.Room != null && reservation.Room.Status == RoomStatus.Occupied)
+                {
+                    reservation.Room.Status = RoomStatus.Available;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            _logger.LogInformation("Auto-cancelled {Count} reservation(s) where guest did not appear within 7 days.", expired.Count);
         }
 
         private static ReservationDto MapToDto(Reservation r) => new()

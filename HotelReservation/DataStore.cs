@@ -17,6 +17,7 @@ namespace HotelReservation
         public int ApiId { get; set; }
         public string RoomNumber { get; set; }
         public string RoomType { get; set; }
+        public int NumberOfBeds { get; set; } = 1;
         public decimal NightlyRate { get; set; }
         public RoomStatus Status { get; set; } = RoomStatus.Available;
     }
@@ -53,6 +54,12 @@ namespace HotelReservation
 
         public static bool IsApiConnected { get; private set; }
         public static string LastApiError { get; private set; } = string.Empty;
+        public static string CurrentUsername { get; set; } = "admin";
+        public static string AdminRole { get; set; } = "Admin";
+        public static string AdminFullName { get; set; } = "DB Hotel Administrator";
+        public static string AdminPhoneNumber { get; set; } = "+251 91 234 5678";
+        public static string AdminEmail { get; set; } = "DB@hotel.com";
+        public static string AdminProfileImagePath { get; set; } = string.Empty;
 
         public static List<Room> Rooms { get; set; } = new List<Room>()
         {
@@ -141,12 +148,103 @@ namespace HotelReservation
             }
         };
 
+        public static ApiUserDto GetCurrentAdminProfile()
+        {
+            string username = string.IsNullOrWhiteSpace(CurrentUsername) ? "admin" : CurrentUsername.Trim();
+            try
+            {
+                var profile = Task.Run(() => _api.GetUserProfileAsync(username)).GetAwaiter().GetResult();
+                if (profile != null)
+                {
+                    IsApiConnected = true;
+                    LastApiError = string.Empty;
+                    AdminRole = string.IsNullOrWhiteSpace(profile.Role) ? AdminRole : profile.Role;
+                    AdminFullName = profile.FullName ?? AdminFullName;
+                    AdminPhoneNumber = profile.PhoneNumber ?? AdminPhoneNumber;
+                    AdminEmail = profile.Email ?? AdminEmail;
+                    return profile;
+                }
+            }
+            catch (Exception ex)
+            {
+                IsApiConnected = false;
+                LastApiError = ex.Message;
+            }
+
+            return new ApiUserDto
+            {
+                Username = username,
+                Role = AdminRole,
+                FullName = AdminFullName,
+                PhoneNumber = AdminPhoneNumber,
+                Email = AdminEmail
+            };
+        }
+
+        public static bool UpdateCurrentAdminProfile(string fullName, string phoneNumber, string email, out string message)
+        {
+            string username = string.IsNullOrWhiteSpace(CurrentUsername) ? "admin" : CurrentUsername.Trim();
+            AdminFullName = fullName.Trim();
+            AdminPhoneNumber = phoneNumber.Trim();
+            AdminEmail = email.Trim();
+
+            try
+            {
+                var updated = Task.Run(() => _api.UpdateUserProfileAsync(username, AdminFullName, AdminPhoneNumber, AdminEmail))
+                    .GetAwaiter().GetResult();
+                IsApiConnected = true;
+                LastApiError = string.Empty;
+                if (updated != null)
+                {
+                    AdminFullName = updated.FullName ?? AdminFullName;
+                    AdminPhoneNumber = updated.PhoneNumber ?? AdminPhoneNumber;
+                    AdminEmail = updated.Email ?? AdminEmail;
+                }
+                message = "Admin profile updated in SQL Server.";
+                return true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                message = ex.Message;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                IsApiConnected = false;
+                LastApiError = ex.Message;
+                message = "API offline: profile updated locally for this session.";
+                return true;
+            }
+        }
+
         public static int TotalRooms => Rooms.Count;
+
+        public static int GetDefaultBedsForRoomType(string roomType)
+        {
+            if (string.IsNullOrWhiteSpace(roomType)) return 1;
+            string t = roomType.Trim();
+            if (t.IndexOf("Suite", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                t.IndexOf("Family", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                t.IndexOf("Executive", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                t.IndexOf("Presidential", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return 3;
+            }
+            if (t.IndexOf("Deluxe", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return 2;
+            }
+            return 1;
+        }
 
         public static bool SyncFromApi()
         {
             try
             {
+                var existingBeds = Rooms
+                    .Where(r => !string.IsNullOrWhiteSpace(r.RoomNumber) && r.NumberOfBeds > 0)
+                    .ToDictionary(r => r.RoomNumber, r => r.NumberOfBeds, StringComparer.OrdinalIgnoreCase);
+
                 Task.Run(async () =>
                 {
                     var apiRooms = await _api.GetRoomsAsync().ConfigureAwait(false);
@@ -158,6 +256,9 @@ namespace HotelReservation
                         ApiId = r.Id,
                         RoomNumber = r.RoomNumber,
                         RoomType = r.RoomType,
+                        NumberOfBeds = existingBeds.TryGetValue(r.RoomNumber ?? string.Empty, out int beds)
+                            ? beds
+                            : GetDefaultBedsForRoomType(r.RoomType),
                         NightlyRate = r.NightlyRate,
                         Status = Enum.TryParse(r.Status, true, out RoomStatus parsed) ? parsed : RoomStatus.Available
                     }).ToList();
@@ -196,11 +297,31 @@ namespace HotelReservation
             {
                 IsApiConnected = false;
                 LastApiError = ex.Message;
+                CancelExpiredNoShowsLocally();
                 return false;
             }
         }
 
-        public static bool AddRoom(string roomNumber, string roomType, decimal nightlyRate, RoomStatus status, out string message)
+        public static void CancelExpiredNoShowsLocally()
+        {
+            var cutoffDate = DateTime.Today.AddDays(-7);
+            foreach (var res in Reservations)
+            {
+                if (res.StayStatus == "Active" &&
+                    res.PaymentStatus == "Pending Verification" &&
+                    res.CheckIn.Date < cutoffDate)
+                {
+                    res.StayStatus = "Cancelled";
+                    var room = Rooms.FirstOrDefault(r => r.RoomNumber == res.RoomNumber);
+                    if (room != null && room.Status == RoomStatus.Occupied)
+                    {
+                        room.Status = RoomStatus.Available;
+                    }
+                }
+            }
+        }
+
+        public static bool AddRoom(string roomNumber, string roomType, decimal nightlyRate, RoomStatus status, out string message, int numberOfBeds = 0)
         {
             if (Rooms.Any(r => r.RoomNumber.Equals(roomNumber.Trim(), StringComparison.OrdinalIgnoreCase)))
             {
@@ -208,12 +329,19 @@ namespace HotelReservation
                 return false;
             }
 
+            int beds = numberOfBeds > 0 ? numberOfBeds : GetDefaultBedsForRoomType(roomType);
+
             try
             {
                 Task.Run(() => _api.CreateRoomAsync(roomNumber.Trim(), roomType.Trim(), nightlyRate, status.ToString()))
                     .GetAwaiter().GetResult();
                 IsApiConnected = true;
                 SyncFromApi();
+                var created = Rooms.FirstOrDefault(r => r.RoomNumber.Equals(roomNumber.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (created != null)
+                {
+                    created.NumberOfBeds = beds;
+                }
                 message = $"Room #{roomNumber.Trim()} added to SQL Server.";
                 return true;
             }
@@ -230,6 +358,7 @@ namespace HotelReservation
                 {
                     RoomNumber = roomNumber.Trim(),
                     RoomType = roomType.Trim(),
+                    NumberOfBeds = beds,
                     NightlyRate = nightlyRate,
                     Status = status
                 });
