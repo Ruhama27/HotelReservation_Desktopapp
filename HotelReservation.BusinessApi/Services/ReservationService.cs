@@ -415,25 +415,14 @@ namespace HotelReservation.BusinessApi.Services
 
             if (reservation.StayStatus == StayStatus.CheckedIn)
             {
-                return (false, "Cannot cancel or delete a checked-in reservation. Please check out the guest first.");
+                return (false, "Cannot delete a checked-in reservation. Please check out the guest first.");
             }
 
-            if (reservation.StayStatus == StayStatus.CheckedOut)
-            {
-                return (false, "Cannot delete historical checked-out reservation records.");
-            }
+            _context.Reservations.Remove(reservation);
+            await _context.SaveChangesAsync();
 
-            if (reservation.StayStatus == StayStatus.Booked)
-            {
-                // Preserve reservation history by cancelling instead of deleting.
-                reservation.StayStatus = StayStatus.Cancelled;
-                await _context.SaveChangesAsync();
-
-                _logger.LogInformation("Cancelled booked reservation #{Id} ({Guest}) via delete request.", id, reservation.GuestName);
-                return (true, "Reservation cancelled and history preserved.");
-            }
-
-            return (false, $"Reservation is already {reservation.StayStatus}; historical record preserved.");
+            _logger.LogInformation("Deleted reservation #{Id} ({Guest}).", id, reservation.GuestName);
+            return (true, "Reservation deleted.");
         }
 
         public async Task<DashboardSummaryDto> GetSummaryAsync()

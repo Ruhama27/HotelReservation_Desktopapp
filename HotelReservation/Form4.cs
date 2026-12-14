@@ -127,10 +127,10 @@ namespace HotelReservation
             btnCheckOut.Click += BtnCheckOut_Click;
             panel2.Controls.Add(btnCheckOut);
 
-            // Cancel Reservation Button
+            // Delete Reservation Button
             btnDelete = new Button
             {
-                Text = "Cancel",
+                Text = "Delete",
                 Location = new Point(647, 70),
                 Size = new Size(72, 32),
                 BackColor = Color.FromArgb(122, 31, 62),
@@ -535,7 +535,8 @@ namespace HotelReservation
 
             foreach (var r in list)
             {
-                gridArrivals.Rows.Add(r.GuestName, r.RoomNumber, $"{r.TotalPrice:N0}", r.PaymentMethod, r.TransactionRef, r.PaymentStatus, r.StayStatus);
+                int rowIndex = gridArrivals.Rows.Add(r.GuestName, r.RoomNumber, $"{r.TotalPrice:N0}", r.PaymentMethod, r.TransactionRef, r.PaymentStatus, r.StayStatus);
+                gridArrivals.Rows[rowIndex].Tag = r;
             }
         }
 
@@ -630,29 +631,38 @@ namespace HotelReservation
         {
             if (gridArrivals.SelectedRows.Count == 0)
             {
-                MessageBox.Show("Please select a reservation record to cancel.", "Select Row", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Please select a reservation record to delete.", "Select Row", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            int index = gridArrivals.SelectedRows[0].Index;
-            string guest = gridArrivals.Rows[index].Cells["Guest"].Value?.ToString();
-            string roomNum = gridArrivals.Rows[index].Cells["Room"].Value?.ToString();
+            var selectedRow = gridArrivals.SelectedRows[0];
+            var match = selectedRow.Tag as Reservation;
+            string guest = match?.GuestName ?? selectedRow.Cells["Guest"].Value?.ToString() ?? "Unknown";
+            string roomNum = match?.RoomNumber ?? selectedRow.Cells["Room"].Value?.ToString() ?? "";
 
-            DialogResult res = MessageBox.Show($"Cancel reservation for '{guest}'?", "Confirm Cancel", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (match == null)
+            {
+                MessageBox.Show("Could not locate the selected reservation record. Please refresh and try again.", "Delete Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            DialogResult res = MessageBox.Show($"Delete reservation record for '{guest}' (Room #{roomNum})?", "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (res == DialogResult.Yes)
             {
                 try
                 {
-                    var match = DataStore.Reservations.FirstOrDefault(r => r.GuestName == guest && r.RoomNumber == roomNum);
-                    if (match != null)
-                    {
-                        DataStore.DeleteReservation(match);
-                    }
+                    DataStore.DeleteReservation(match);
+                    MessageBox.Show($"Reservation record for '{guest}' deleted.", "Deleted", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    string currentSearch = txtSearch != null ? txtSearch.Text : "";
                     RefreshDashboardData();
+                    if (!string.IsNullOrWhiteSpace(currentSearch) && currentSearch != "Search guest, room, ref...")
+                    {
+                        FilterGrid(currentSearch);
+                    }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(ex.Message, "Cancellation Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(ex.Message, "Delete Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
         }
@@ -766,6 +776,9 @@ namespace HotelReservation
             private readonly TextBox txtFullName;
             private readonly TextBox txtPhone;
             private readonly TextBox txtEmail;
+            private readonly TextBox txtCurrentPassword;
+            private readonly TextBox txtNewPassword;
+            private readonly TextBox txtConfirmPassword;
             private readonly PictureBox picProfile;
             public Image SelectedImage { get; private set; }
 
@@ -777,7 +790,7 @@ namespace HotelReservation
                 MaximizeBox = false;
                 MinimizeBox = false;
                 ShowInTaskbar = false;
-                ClientSize = new Size(460, 445);
+                ClientSize = new Size(460, 610);
                 BackColor = Color.FromArgb(247, 243, 240);
                 Font = new Font("Segoe UI", 9.5f);
 
@@ -809,27 +822,13 @@ namespace HotelReservation
 
                 picProfile = new PictureBox
                 {
-                    Location = new Point(160, 62),
+                    Location = new Point(187, 62),
                     Size = new Size(86, 86),
                     SizeMode = PictureBoxSizeMode.StretchImage,
                     BorderStyle = BorderStyle.FixedSingle,
                     BackColor = Color.White,
                     Image = initialImage
                 };
-
-                Button btnUpdateImage = new Button
-                {
-                    Text = "Update Image",
-                    Location = new Point(260, 86),
-                    Size = new Size(140, 36),
-                    BackColor = Color.FromArgb(185, 123, 46),
-                    ForeColor = Color.White,
-                    FlatStyle = FlatStyle.Flat,
-                    Font = new Font("Georgia", 9f, FontStyle.Bold),
-                    Cursor = Cursors.Hand
-                };
-                btnUpdateImage.FlatAppearance.BorderSize = 0;
-                btnUpdateImage.Click += UpdateImage_Click;
 
                 Label lblUser = new Label { Text = "Username", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 170) };
                 TextBox txtUsername = new TextBox { Location = new Point(160, 166), Size = new Size(240, 26), Text = profile?.Username ?? DataStore.CurrentUsername, ReadOnly = true, BackColor = Color.FromArgb(238, 234, 231) };
@@ -846,10 +845,28 @@ namespace HotelReservation
                 Label lblEmail = new Label { Text = "Email", Font = new Font("Georgia", 9.5f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 330) };
                 txtEmail = new TextBox { Location = new Point(160, 326), Size = new Size(240, 26), Text = profile?.Email ?? string.Empty };
 
+                Label lblPwdSection = new Label
+                {
+                    Text = "Change Password (optional)",
+                    Font = new Font("Georgia", 9.5f, FontStyle.Bold | FontStyle.Italic),
+                    ForeColor = Color.FromArgb(122, 31, 62),
+                    AutoSize = true,
+                    Location = new Point(32, 372)
+                };
+
+                Label lblCurPwd = new Label { Text = "Current Password", Font = new Font("Georgia", 9f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 408) };
+                txtCurrentPassword = new TextBox { Location = new Point(185, 404), Size = new Size(215, 26), UseSystemPasswordChar = true };
+
+                Label lblNewPwd = new Label { Text = "New Password", Font = new Font("Georgia", 9f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 448) };
+                txtNewPassword = new TextBox { Location = new Point(185, 444), Size = new Size(215, 26), UseSystemPasswordChar = true };
+
+                Label lblConfirmPwd = new Label { Text = "Confirm Password", Font = new Font("Georgia", 9f, FontStyle.Bold), ForeColor = Color.FromArgb(61, 42, 48), AutoSize = true, Location = new Point(32, 488) };
+                txtConfirmPassword = new TextBox { Location = new Point(185, 484), Size = new Size(215, 26), UseSystemPasswordChar = true };
+
                 Button btnSave = new Button
                 {
                     Text = "Save Profile",
-                    Location = new Point(160, 380),
+                    Location = new Point(160, 542),
                     Size = new Size(125, 38),
                     BackColor = Color.FromArgb(122, 31, 62),
                     ForeColor = Color.White,
@@ -863,7 +880,7 @@ namespace HotelReservation
                 Button btnClose = new Button
                 {
                     Text = "Close",
-                    Location = new Point(298, 380),
+                    Location = new Point(298, 542),
                     Size = new Size(102, 38),
                     BackColor = Color.White,
                     ForeColor = Color.FromArgb(61, 42, 48),
@@ -874,33 +891,16 @@ namespace HotelReservation
                 };
                 btnClose.FlatAppearance.BorderColor = Color.FromArgb(185, 123, 46);
 
-                Controls.AddRange(new Control[] { title, picProfile, btnUpdateImage, lblUser, txtUsername, lblRole, txtRole, lblName, txtFullName, lblPhone, txtPhone, lblEmail, txtEmail, btnSave, btnClose });
+                Controls.AddRange(new Control[]
+                {
+                    title, picProfile,
+                    lblUser, txtUsername, lblRole, txtRole,
+                    lblName, txtFullName, lblPhone, txtPhone, lblEmail, txtEmail,
+                    lblPwdSection, lblCurPwd, txtCurrentPassword, lblNewPwd, txtNewPassword, lblConfirmPwd, txtConfirmPassword,
+                    btnSave, btnClose
+                });
                 AcceptButton = btnSave;
                 CancelButton = btnClose;
-            }
-
-            private void UpdateImage_Click(object sender, EventArgs e)
-            {
-                using (OpenFileDialog ofd = new OpenFileDialog())
-                {
-                    ofd.Title = "Select Admin Profile Image";
-                    ofd.Filter = "Image Files|*.jpg;*.jpeg;*.png;*.bmp;*.gif";
-                    if (ofd.ShowDialog(this) != DialogResult.OK) return;
-
-                    try
-                    {
-                        using (var fs = new System.IO.FileStream(ofd.FileName, System.IO.FileMode.Open, System.IO.FileAccess.Read))
-                        {
-                            SelectedImage = Image.FromStream(fs);
-                        }
-                        picProfile.Image = SelectedImage;
-                        DataStore.AdminProfileImagePath = ofd.FileName;
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"Could not load image: {ex.Message}", "Image Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    }
-                }
             }
 
             private void Save_Click(object sender, EventArgs e)
@@ -912,16 +912,57 @@ namespace HotelReservation
                     return;
                 }
 
-                if (DataStore.UpdateCurrentAdminProfile(txtFullName.Text, txtPhone.Text, txtEmail.Text, out string message))
+                string curPwd = txtCurrentPassword.Text;
+                string newPwd = txtNewPassword.Text;
+                string confirmPwd = txtConfirmPassword.Text;
+                bool wantsPasswordChange = !string.IsNullOrEmpty(curPwd) || !string.IsNullOrEmpty(newPwd) || !string.IsNullOrEmpty(confirmPwd);
+
+                if (wantsPasswordChange)
                 {
-                    MessageBox.Show(message, "Profile Updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    DialogResult = DialogResult.OK;
-                    Close();
+                    if (string.IsNullOrEmpty(curPwd) || string.IsNullOrEmpty(newPwd) || string.IsNullOrEmpty(confirmPwd))
+                    {
+                        MessageBox.Show("To change your password, please fill in Current Password, New Password, and Confirm Password.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    if (newPwd.Length < 6)
+                    {
+                        MessageBox.Show("New password must be at least 6 characters long.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        txtNewPassword.Focus();
+                        return;
+                    }
+
+                    if (newPwd != confirmPwd)
+                    {
+                        MessageBox.Show("New password and confirmation do not match.", "Validation", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        txtConfirmPassword.Focus();
+                        return;
+                    }
+                }
+
+                if (!DataStore.UpdateCurrentAdminProfile(txtFullName.Text, txtPhone.Text, txtEmail.Text, out string message))
+                {
+                    MessageBox.Show(message, "Update Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (wantsPasswordChange)
+                {
+                    if (!DataStore.ChangeCurrentAdminPassword(curPwd, newPwd, out string pwdMessage))
+                    {
+                        MessageBox.Show($"Profile saved, but password was not updated:\n{pwdMessage}", "Password Update Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    MessageBox.Show($"{message}\n{pwdMessage}", "Profile & Password Updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else
                 {
-                    MessageBox.Show(message, "Update Failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(message, "Profile Updated", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
+
+                DialogResult = DialogResult.OK;
+                Close();
             }
         }
     }

@@ -217,6 +217,31 @@ namespace HotelReservation
             }
         }
 
+        public static bool ChangeCurrentAdminPassword(string currentPassword, string newPassword, out string message)
+        {
+            string username = string.IsNullOrWhiteSpace(CurrentUsername) ? "admin" : CurrentUsername.Trim();
+            try
+            {
+                Task.Run(() => _api.ChangePasswordAsync(username, currentPassword, newPassword)).GetAwaiter().GetResult();
+                IsApiConnected = true;
+                LastApiError = string.Empty;
+                message = "Password updated successfully.";
+                return true;
+            }
+            catch (InvalidOperationException ex)
+            {
+                message = ex.Message;
+                return false;
+            }
+            catch (Exception ex)
+            {
+                IsApiConnected = false;
+                LastApiError = ex.Message;
+                message = "Could not update password because the Business API is unreachable.";
+                return false;
+            }
+        }
+
         public static int TotalRooms => Rooms.Count;
 
         public static int GetDefaultBedsForRoomType(string roomType)
@@ -561,10 +586,10 @@ namespace HotelReservation
             if (reservation == null) return;
             if (reservation.ApiId <= 0)
             {
-                throw new InvalidOperationException("Cannot cancel reservation without an API reservation ID.");
+                throw new InvalidOperationException("Cannot delete reservation without an API reservation ID.");
             }
 
-            Task.Run(() => _api.CancelReservationAsync(reservation.ApiId)).GetAwaiter().GetResult();
+            Task.Run(() => _api.DeleteReservationAsync(reservation.ApiId)).GetAwaiter().GetResult();
             IsApiConnected = true;
             SyncFromApi();
         }

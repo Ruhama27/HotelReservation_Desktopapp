@@ -79,8 +79,8 @@ namespace HotelReservation
     {
         private static readonly HttpClient _httpClient;
         private static readonly JavaScriptSerializer _json = new JavaScriptSerializer();
-
-        static ApiClient()
+        //converts c# to json and vice versa
+        static ApiClient()  //initialization of the code
         {
             ServicePointManager.ServerCertificateValidationCallback += (sender, cert, chain, errors) =>
             {
@@ -99,7 +99,7 @@ namespace HotelReservation
                 baseUrl += "/";
             }
 
-            _httpClient = new HttpClient
+            _httpClient = new HttpClient  //creats HttpClient
             {
                 BaseAddress = new Uri(baseUrl),
                 Timeout = TimeSpan.FromSeconds(8)
@@ -108,7 +108,7 @@ namespace HotelReservation
 
         public static string BaseUrl => _httpClient.BaseAddress?.ToString() ?? "http://localhost:5050/";
 
-        public async Task<bool> IsHealthyAsync()
+        public async Task<bool> IsHealthyAsync()  //successful commumication between API and desktop app
         {
             try
             {
@@ -123,10 +123,10 @@ namespace HotelReservation
 
         public async Task<ApiAuthResponse> LoginAsync(string username, string password)
         {
-            var body = new { Username = username, Password = password };
-            var resp = await PostJsonAsync("api/users/login", body).ConfigureAwait(false);
-            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-            return Deserialize<ApiAuthResponse>(json);
+            var body = new { Username = username, Password = password }; //creates object
+            var resp = await PostJsonAsync("api/users/login", body).ConfigureAwait(false); //sends POST request to login end point
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false); //reads the API respons as text
+            return Deserialize<ApiAuthResponse>(json); //converts JSON into objrct
         }
 
         public async Task<ApiAuthResponse> RegisterAsync(string username, string password, string fullName, string phoneNumber, string email)
@@ -171,6 +171,22 @@ namespace HotelReservation
                 throw new InvalidOperationException(ExtractErrorMessage(json, "Could not update profile."));
             }
             return Deserialize<ApiUserDto>(json);
+        }
+
+        public async Task ChangePasswordAsync(string username, string currentPassword, string newPassword)
+        {
+            var body = new
+            {
+                Username = username,
+                CurrentPassword = currentPassword,
+                NewPassword = newPassword
+            };
+            var resp = await PostJsonAsync("api/users/change-password", body).ConfigureAwait(false);
+            string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                throw new InvalidOperationException(ExtractErrorMessage(json, "Could not update password."));
+            }
         }
 
         public async Task<List<ApiRoomDto>> GetRoomsAsync()
